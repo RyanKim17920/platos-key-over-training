@@ -1,15 +1,17 @@
 # Plato's key over training
 
-Hazy Research's [Plato's key](https://hazyresearch.stanford.edu/blog/2026-11-25-platos-key) post shows that the hidden
-state a language model builds for a subject ("Pizza" in "Pizza originates from") can be rotated into another model and
-swapped in, changing that model's answer. We tracked this shared key through pretraining, using the public intermediate
-checkpoints of Pythia-160M, Pythia-410M and OLMicro-275M and transferring into Llama-3.2-1B on about 9.6k LRE facts.
-The shared key appears right as language ability switches on. Between 1B and 8.4B training tokens, Pythia's LAMBADA
-accuracy goes from 0% to 25%, 94% of its Pile loss drop is already done, and CKA to Llama rises from 0.35 to 0.47.
-After that the shared part stalls: transfer into Llama stays around 0.54, while transfer into the model's own final
-checkpoint climbs to 0.91.
+**TL;DR.** The fact "key" that different LLMs share forms early in pretraining, right as basic language ability
+switches on, and then stops growing. Everything after that is each model refining its own private version.
 
 [![Hero animation](figures/post1_hero.gif)](figures/post1_hero.mp4)
+
+**Background.** Hazy Research's [Plato's key](https://hazyresearch.stanford.edu/blog/2026-11-25-platos-key) shows that
+the hidden state a model builds at a subject's last token ("Pizza" in "Pizza originates from") can be mapped into
+another model with a rotation plus a global scale, patched over a different subject ("Sushi originates from"), and the
+other model then gives the donor's answer ("Italy").
+
+**What we did.** We ran that test at every public pretraining checkpoint of Pythia-160M, Pythia-410M and OLMicro-275M,
+mapping each checkpoint into (a) its own final checkpoint and (b) Llama-3.2-1B-Instruct, on about 9.6k facts from LRE.
 
 Videos: [hero](figures/post1_hero.mp4) · [one-way transfer](figures/post2_oneway.mp4) ·
 [mapping fixes](figures/post3_maps.mp4) · [full story](figures/full_story.mp4).
@@ -17,9 +19,9 @@ Write-up page: [`site/plato_key.html`](site/plato_key.html) (open it locally).
 
 ## Results
 
-- **The key appears with language ability.** The first measurable key appears at 8.4B tokens in Pythia and from 2.6B in
-  OLMicro. By then, mean LAMBADA accuracy is 0% → 25%, 94% of the mean Pile-loss drop is done, and CKA to Llama with no
-  rotation fitted is 0.35 → 0.47 (1B → 8.4B).
+- **The key appears with language ability.** The first measurable key is at 8.4B tokens in Pythia (2.6B in OLMicro,
+  its first checkpoint). Between 1B and 8.4B tokens, Pythia's LAMBADA accuracy goes from 0% to 25%, 94% of its Pile-loss
+  drop is done, and its CKA to Llama (no rotation fitted) rises from 0.35 to 0.47.
 - **Then the shared part stalls.** From 8.4B to 268B tokens, transfer into Llama stays between 0.37 and 0.56 and ends
   at 0.54. Transfer into the model's own final checkpoint rises from 0.58 to 0.91.
 - **Transfer is one-way.** On the same facts, Llama → small transfers 0.87–1.00, but small → Llama transfers only
@@ -27,8 +29,9 @@ Write-up page: [`site/plato_key.html`](site/plato_key.html) (open it locally).
 - **Better maps don't recover the rest.** We tried 18 map variants in 4 families, plus averaging every subject token
   instead of using only the last one. None adds more than +0.14 into Llama.
 
-Transfer ratio = swap success of the mapped donor key divided by swap success of the recipient's own key, both measured
-relative to a mean-key control. A ratio of 1.0 means the transferred key works as well as the recipient's own.
+**Transfer ratio** = (swap success with the mapped donor key − mean-key control) / (swap success with the recipient's
+own key − mean-key control). 1.0 means the transferred key works as well as the recipient's own key; 0.0 means no
+better than swapping in the average key.
 
 **Scope of the numbers.** LAMBADA, Pile loss and CKA are means over Pythia-160M and Pythia-410M; LAMBADA comes from
 EleutherAI's evals, and the Pile loss from EleutherAI's public W&B project (`eleutherai/pythia-extra-seeds`). The transfer curves in the hero figure are means over
@@ -85,8 +88,8 @@ into `$PLATO_ROOT` (default `./work`), and rebuilds `data/plato_key_data.json` a
 
 - The method and the question come from Hazy Research's
   [Plato's key](https://hazyresearch.stanford.edu/blog/2026-11-25-platos-key).
-- Models: [Pythia](https://github.com/EleutherAI/pythia) (EleutherAI), OLMicro (AllenAI), Llama-3.2-1B (Meta; the code
-  loads the -Instruct checkpoint). Facts: LRE (Hernandez et al., 2023).
+- Models: [Pythia](https://github.com/EleutherAI/pythia) (EleutherAI), OLMicro (AllenAI), Llama-3.2-1B-Instruct (Meta).
+  Facts: LRE (Hernandez et al., 2023).
 - LAMBADA accuracies in `data/pythia_lambada.json` are taken from the per-checkpoint zero-shot evals in EleutherAI's
   [pythia](https://github.com/EleutherAI/pythia) repository.
 - Fonts in `figures/fonts/`: DM Sans and DM Serif Display, SIL Open Font License 1.1 (licence files included).
