@@ -1,0 +1,6 @@
+work/
+__pycache__/
+*.pyc
+.venv*/
+figures/payload.json
+figures/_stage_render.html

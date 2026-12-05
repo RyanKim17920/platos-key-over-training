@@ -1,0 +1,14 @@
+[project]
+name = "plato"
+version = "0.1.0"
+description = "Plato's key over training: when does a shared fact key appear during pretraining?"
+requires-python = ">=3.10"
+dependencies = ["torch", "transformers", "accelerate", "numpy", "scipy"]
+
+[project.optional-dependencies]
+olmicro = ["flash-linear-attention"]   # OLMicro (Gated DeltaNet) remote code
+site = ["pandas"]                      # site/build.py --from-runs, scripts/export_dashboard.py
+figures = ["playwright", "av", "pillow"]
+
+[tool.setuptools]
+packages = ["plato"]

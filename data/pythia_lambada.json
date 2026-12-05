@@ -1,0 +1,278 @@
+{
+ "source": "EleutherAI/pythia per-checkpoint zero-shot evals (https://github.com/EleutherAI/pythia, evals/pythia-v1), task lambada_openai, metric acc",
+ "tokens_per_step": 2097152,
+ "Pythia-160M": [
+  {
+   "step": 0,
+   "tokens_B": 0.0,
+   "lambada_acc": 0.0
+  },
+  {
+   "step": 1,
+   "tokens_B": 0.0021,
+   "lambada_acc": 0.0
+  },
+  {
+   "step": 2,
+   "tokens_B": 0.0042,
+   "lambada_acc": 0.0
+  },
+  {
+   "step": 4,
+   "tokens_B": 0.0084,
+   "lambada_acc": 0.0
+  },
+  {
+   "step": 8,
+   "tokens_B": 0.0168,
+   "lambada_acc": 0.0
+  },
+  {
+   "step": 16,
+   "tokens_B": 0.0336,
+   "lambada_acc": 0.0
+  },
+  {
+   "step": 32,
+   "tokens_B": 0.0671,
+   "lambada_acc": 0.0
+  },
+  {
+   "step": 64,
+   "tokens_B": 0.1342,
+   "lambada_acc": 0.0
+  },
+  {
+   "step": 128,
+   "tokens_B": 0.2684,
+   "lambada_acc": 0.0
+  },
+  {
+   "step": 256,
+   "tokens_B": 0.5369,
+   "lambada_acc": 0.0
+  },
+  {
+   "step": 512,
+   "tokens_B": 1.0737,
+   "lambada_acc": 0.0
+  },
+  {
+   "step": 1000,
+   "tokens_B": 2.0972,
+   "lambada_acc": 0.06462254997089074
+  },
+  {
+   "step": 3000,
+   "tokens_B": 6.2915,
+   "lambada_acc": 0.22763438773529981
+  },
+  {
+   "step": 13000,
+   "tokens_B": 27.263,
+   "lambada_acc": 0.2998253444595381
+  },
+  {
+   "step": 23000,
+   "tokens_B": 48.2345,
+   "lambada_acc": 0.3394139336308946
+  },
+  {
+   "step": 33000,
+   "tokens_B": 69.206,
+   "lambada_acc": 0.33145740345429847
+  },
+  {
+   "step": 43000,
+   "tokens_B": 90.1775,
+   "lambada_acc": 0.3510576363283524
+  },
+  {
+   "step": 53000,
+   "tokens_B": 111.1491,
+   "lambada_acc": 0.3450417232679992
+  },
+  {
+   "step": 63000,
+   "tokens_B": 132.1206,
+   "lambada_acc": 0.39918494081117795
+  },
+  {
+   "step": 73000,
+   "tokens_B": 153.0921,
+   "lambada_acc": 0.3735687948767708
+  },
+  {
+   "step": 83000,
+   "tokens_B": 174.0636,
+   "lambada_acc": 0.37182223947215215
+  },
+  {
+   "step": 93000,
+   "tokens_B": 195.0351,
+   "lambada_acc": 0.3679410052396662
+  },
+  {
+   "step": 103000,
+   "tokens_B": 216.0067,
+   "lambada_acc": 0.36658257325829613
+  },
+  {
+   "step": 113000,
+   "tokens_B": 236.9782,
+   "lambada_acc": 0.3465942169609936
+  },
+  {
+   "step": 123000,
+   "tokens_B": 257.9497,
+   "lambada_acc": 0.33106928003104985
+  },
+  {
+   "step": 133000,
+   "tokens_B": 278.9212,
+   "lambada_acc": 0.3134096642732389
+  },
+  {
+   "step": 143000,
+   "tokens_B": 299.8927,
+   "lambada_acc": 0.3283524160683097
+  }
+ ],
+ "Pythia-410M": [
+  {
+   "step": 0,
+   "tokens_B": 0.0,
+   "lambada_acc": 0.0
+  },
+  {
+   "step": 1,
+   "tokens_B": 0.0021,
+   "lambada_acc": 0.0
+  },
+  {
+   "step": 2,
+   "tokens_B": 0.0042,
+   "lambada_acc": 0.0
+  },
+  {
+   "step": 4,
+   "tokens_B": 0.0084,
+   "lambada_acc": 0.0
+  },
+  {
+   "step": 8,
+   "tokens_B": 0.0168,
+   "lambada_acc": 0.0
+  },
+  {
+   "step": 16,
+   "tokens_B": 0.0336,
+   "lambada_acc": 0.0
+  },
+  {
+   "step": 32,
+   "tokens_B": 0.0671,
+   "lambada_acc": 0.0
+  },
+  {
+   "step": 64,
+   "tokens_B": 0.1342,
+   "lambada_acc": 0.0
+  },
+  {
+   "step": 128,
+   "tokens_B": 0.2684,
+   "lambada_acc": 0.0
+  },
+  {
+   "step": 256,
+   "tokens_B": 0.5369,
+   "lambada_acc": 0.0
+  },
+  {
+   "step": 512,
+   "tokens_B": 1.0737,
+   "lambada_acc": 0.0
+  },
+  {
+   "step": 1000,
+   "tokens_B": 2.0972,
+   "lambada_acc": 0.038230157189986416
+  },
+  {
+   "step": 3000,
+   "tokens_B": 6.2915,
+   "lambada_acc": 0.2629536192509218
+  },
+  {
+   "step": 13000,
+   "tokens_B": 27.263,
+   "lambada_acc": 0.41606830972249176
+  },
+  {
+   "step": 23000,
+   "tokens_B": 48.2345,
+   "lambada_acc": 0.43236949349893267
+  },
+  {
+   "step": 33000,
+   "tokens_B": 69.206,
+   "lambada_acc": 0.4414903939452746
+  },
+  {
+   "step": 43000,
+   "tokens_B": 90.1775,
+   "lambada_acc": 0.46244905880069864
+  },
+  {
+   "step": 53000,
+   "tokens_B": 111.1491,
+   "lambada_acc": 0.4566272074519697
+  },
+  {
+   "step": 63000,
+   "tokens_B": 132.1206,
+   "lambada_acc": 0.48301960023287405
+  },
+  {
+   "step": 73000,
+   "tokens_B": 153.0921,
+   "lambada_acc": 0.47739181059576946
+  },
+  {
+   "step": 83000,
+   "tokens_B": 174.0636,
+   "lambada_acc": 0.5098001164370269
+  },
+  {
+   "step": 93000,
+   "tokens_B": 195.0351,
+   "lambada_acc": 0.5004851542790607
+  },
+  {
+   "step": 103000,
+   "tokens_B": 216.0067,
+   "lambada_acc": 0.4975742286046963
+  },
+  {
+   "step": 113000,
+   "tokens_B": 236.9782,
+   "lambada_acc": 0.51309916553464
+  },
+  {
+   "step": 123000,
+   "tokens_B": 257.9497,
+   "lambada_acc": 0.5121288569765186
+  },
+  {
+   "step": 133000,
+   "tokens_B": 278.9212,
+   "lambada_acc": 0.5224141276926062
+  },
+  {
+   "step": 143000,
+   "tokens_B": 299.8927,
+   "lambada_acc": 0.5162041529206287
+  }
+ ]
+}

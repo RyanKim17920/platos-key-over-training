@@ -1,0 +1,47 @@
+{
+ "source": "final-checkpoint rows of scripts/dynamics_hf.py output (dynamics_pythia/pythia-<size>.csv), fact set A, VAL-chosen layer pair",
+ "Pythia-160M": {
+  "plato_llama_t_to_ref_A_unr_ratio_minus_meankey": {
+   "tokens": "299892736000.0",
+   "layer": "3",
+   "mean": "0.4776119402985075"
+  },
+  "plato_llama_ref_to_t_A_unr_ratio_minus_meankey": {
+   "tokens": "299892736000.0",
+   "layer": "2",
+   "mean": "0.976190476190476"
+  },
+  "plato_llama_t_to_ref_A_n_shared": {
+   "tokens": "299892736000.0",
+   "layer": "",
+   "mean": "408.0"
+  },
+  "plato_llama_ref_to_t_A_n_shared": {
+   "tokens": "299892736000.0",
+   "layer": "",
+   "mean": "408.0"
+  }
+ },
+ "Pythia-410M": {
+  "plato_llama_t_to_ref_A_unr_ratio_minus_meankey": {
+   "tokens": "299892736000",
+   "layer": "3",
+   "mean": "0.6445783132530121"
+  },
+  "plato_llama_ref_to_t_A_unr_ratio_minus_meankey": {
+   "tokens": "299892736000",
+   "layer": "4",
+   "mean": "0.8720000000000001"
+  },
+  "plato_llama_t_to_ref_A_n_shared": {
+   "tokens": "299892736000",
+   "layer": "",
+   "mean": "618.0"
+  },
+  "plato_llama_ref_to_t_A_n_shared": {
+   "tokens": "299892736000",
+   "layer": "",
+   "mean": "618.0"
+  }
+ }
+}

@@ -1,0 +1,473 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:"DM Sans";src:url("fonts/DMSans-latin.woff2") format("woff2");font-weight:100 1000;}
+@font-face{font-family:"DM Serif Display";src:url("fonts/DMSerifDisplay-latin.woff2") format("woff2");font-weight:400;}
+html,body{margin:0;background:#fff;}
+#stage{position:relative;width:1600px;height:900px;overflow:hidden;background:#fff;}
+svg{position:absolute;left:0;top:0;}
+text{font-family:"DM Sans",sans-serif;font-variant-numeric:tabular-nums;}
+.serif{font-family:"DM Serif Display",serif;}
+.halo{paint-order:stroke;stroke:#fff;stroke-width:8px;stroke-linejoin:round;}
+</style></head>
+<body><div id="stage"></div>
+<script>
+const P = __PAYLOAD__;
+const W = 1600, H = 900, NS = "http://www.w3.org/2000/svg";
+const C = {ink:"#1a1a1a", grey:"#6b6b6b", light:"#9a9a9a", cell:"#ececec", disc:"#f4f4f4", discEdge:"#e4e4e4",
+  grid:"#ececec", red:"#b8372b", redT1:"#f6d9d5", redT2:"#e8a69e", blue:"#2f6db5", band:"#f3f3f3"};
+const stage = document.getElementById("stage");
+const clamp = x => Math.max(0, Math.min(1, x));
+const ease = x => { x = clamp(x); return x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3)/2; };
+const seg = (t, a, b) => ease((t - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+const mix = (c1, c2, k) => { const p = c => [1,3,5].map(i => parseInt(c.slice(i, i+2), 16));
+  const a = p(c1), b = p(c2); return "rgb(" + a.map((v, i) => Math.round(lerp(v, b[i], k))).join(",") + ")"; };
+const f2 = v => v.toFixed(2);
+function S(tag, attrs, parent){ const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function T(parent, x, y, s, attrs){ const e = S("text", Object.assign({x, y}, attrs || {}), parent); e.textContent = s; return e; }
+function svgRoot(){ const s = S("svg", {width:W, height:H, viewBox:`0 0 ${W} ${H}`}); stage.appendChild(s); return s; }
+const logScale = (d0, d1, r0, r1) => v => r0 + (Math.log(v) - Math.log(d0)) / (Math.log(d1) - Math.log(d0)) * (r1 - r0);
+const linScale = (d0, d1, r0, r1) => v => r0 + (v - d0) / (d1 - d0) * (r1 - r0);
+function interp(pts, t){ for (let i = 0; i < pts.length; i++){ if (Math.abs(pts[i][0]-t) < 1e-9) return pts[i][1];
+  if (pts[i][0] > t){ const a = pts[i-1], b = pts[i]; return a[1] + Math.log(t/a[0]) / Math.log(b[0]/a[0]) * (b[1]-a[1]); } } return pts[pts.length-1][1]; }
+function ptsUpTo(pts, tc){ const out = pts.filter(p => p[0] <= tc + 1e-9); if (tc > pts[0][0] && tc < pts[pts.length-1][0]) out.push([tc, interp(pts, tc)]); return out; }
+const dPath = (pts, x, y) => pts.length ? "M" + pts.map(p => x(p[0]).toFixed(1) + "," + y(p[1]).toFixed(1)).join("L") : "";
+// small arrow drawn as a path (the vendored latin subset has no U+2192)
+function arrow(parent, x1, y, x2, col, w){ const g = S("g", {}, parent);
+  S("line", {x1, x2:x2 - 2, y1:y, y2:y, stroke:col, "stroke-width":w || 2.5, "stroke-linecap":"round"}, g);
+  S("path", {d:`M${x2-11},${y-7} L${x2},${y} L${x2-11},${y+7}`, fill:"none", stroke:col, "stroke-width":w || 2.5, "stroke-linecap":"round", "stroke-linejoin":"round"}, g); return g; }
+
+// ---------- panel frame (title + subtitle) ----------
+const PX0 = 120;
+function panelHead(svg, title, sub, letter){
+  const g = S("g", {}, svg);
+  let x = PX0;
+  if (letter){ T(g, x, 104, letter, {"font-size":38, "font-weight":700, fill:C.grey}); x += 40; }
+  const tt = T(g, x, 104, "", {"font-size":38, "font-weight":700, fill:C.ink, "letter-spacing":"-0.01em"});
+  title.forEach(([s, col]) => { const ts = S("tspan", {fill: col || C.ink}, tt); ts.textContent = s; });
+  T(g, x, 148, sub, {"font-size":26, fill:C.grey});
+  return g;
+}
+
+// ---------- line chart in the blog's style ----------
+function lineChart(svg, o){
+  const g = S("g", {}, svg);
+  const X0 = 210, X1 = 1220, Y0 = 760, Y1 = 250;
+  const x = logScale(o.xd[0], o.xd[1], X0, X1), y = linScale(o.yd[0], o.yd[1], Y0, Y1);
+  const axis = S("g", {}, g);
+  o.yt.forEach(v => { S("line", {x1:X0, x2:X1, y1:y(v), y2:y(v), stroke:C.grid, "stroke-width":1.5}, axis);
+    T(axis, X0 - 16, y(v) + 8, o.yfmt(v), {"font-size":24, fill:C.light, "text-anchor":"end"}); });
+  S("line", {x1:X0, x2:X1, y1:Y0, y2:Y0, stroke:"#cfcfcf", "stroke-width":1.5}, axis);
+  o.xt.forEach(([v, s]) => T(axis, x(v), Y0 + 42, s, {"font-size":24, fill:C.light, "text-anchor":"middle"}));
+  if (o.xlab) T(axis, (X0 + X1) / 2, Y0 + 92, o.xlab, {"font-size":24, fill:C.grey, "text-anchor":"middle"});
+  if (o.ylab) T(axis, 0, 0, o.ylab, {"font-size":24, fill:C.grey, "text-anchor":"middle", transform:`translate(${X0 - 92},${(Y0 + Y1) / 2}) rotate(-90)`});
+  if (o.ref != null){
+    S("line", {x1:X0, x2:X1, y1:y(o.ref), y2:y(o.ref), stroke:C.ink, "stroke-width":2, "stroke-dasharray":"7 7"}, axis);
+    T(axis, X0 + 6, y(o.ref) - 14, o.refLab, {"font-size":26, fill:C.ink});
+  }
+  const band = S("path", {fill:C.red, "fill-opacity":0.07, opacity:0}, g);
+  const lines = [[o.red, C.red], [o.blue, C.blue]].map(([pts, col]) => ({pts, col,
+    path: S("path", {fill:"none", stroke:col, "stroke-width":5, "stroke-linecap":"round", "stroke-linejoin":"round"}, g),
+    dots: S("g", {fill:col}, g), tip: S("circle", {r:8, fill:col}, g)}));
+  const ends = [[o.red, C.red, o.redLab, -1], [o.blue, C.blue, o.blueLab, 1]].map(([pts, col, lab, side]) => {
+    const e = pts[pts.length - 1], s = pts[0], ex = x(e[0]) + 26;
+    const num = T(g, ex, y(e[1]) + 14, f2(e[1]), {"font-size":44, "font-weight":700, fill:col});
+    const lt = T(g, ex, y(e[1]) + 50, lab, {"font-size":26, fill:col});
+    const st = T(g, x(s[0]) - 14, y(s[1]) + 9, o.startLabels === false ? "" : f2(s[1]), {"font-size":26, fill:col, "text-anchor":"end"});
+    return {num, lt, st, v:e[1]};
+  });
+  // keep the two start labels apart
+  const sy = ends.map(e => +e.st.getAttribute("y")); if (Math.abs(sy[0] - sy[1]) < 30){
+    const up = sy[0] <= sy[1] ? 0 : 1, m = (sy[0] + sy[1]) / 2; ends[up].st.setAttribute("y", m - 15); ends[1-up].st.setAttribute("y", m + 15); }
+  const t0 = Math.min(o.red[0][0], o.blue[0][0]), t1 = Math.max(o.red[o.red.length-1][0], o.blue[o.blue.length-1][0]);
+  // band between the two lines (self-refinement gap)
+  const bt = o.red.map(p => p[0]).filter(t => t >= o.blue[0][0] && t <= o.blue[o.blue.length-1][0]);
+  band.setAttribute("d", "M" + bt.map(t => x(t) + "," + y(interp(o.red, t))).join("L") + "L" + bt.slice().reverse().map(t => x(t) + "," + y(interp(o.blue, t))).join("L") + "Z");
+  return {g, axis, band, ends,
+    draw(frac){ const tc = Math.exp(Math.log(t0) + frac * (Math.log(t1) - Math.log(t0)));
+      lines.forEach(L => { const pp = frac <= 0 ? [] : ptsUpTo(L.pts, tc); L.path.setAttribute("d", dPath(pp, x, y));
+        while (L.dots.firstChild) L.dots.removeChild(L.dots.firstChild);
+        L.pts.filter(p => frac > 0 && p[0] <= tc).forEach(p => S("circle", {cx:x(p[0]), cy:y(p[1]), r:4.5}, L.dots));
+        if (pp.length){ const q = pp[pp.length-1]; L.tip.setAttribute("cx", x(q[0])); L.tip.setAttribute("cy", y(q[1])); L.tip.setAttribute("opacity", 1); }
+        else L.tip.setAttribute("opacity", 0); }); },
+    endIn(k, kNum, kStart){ ends.forEach(e => { e.num.setAttribute("opacity", k); e.lt.setAttribute("opacity", k);
+      e.num.textContent = f2(e.v * kNum); e.st.setAttribute("opacity", kStart); }); }
+  };
+}
+const heroOpts = () => ({red:P.hero.self, blue:P.hero.other, xd:[P.hero.self[0][0] * 0.68, P.hero.self[P.hero.self.length-1][0] * 1.02],
+  yd:[0.2, 1.06], yt:[0.25, 0.5, 0.75], yfmt:v => v.toFixed(2), xt:[[10, "10B"], [30, "30B"], [100, "100B"]],
+  xlab:"training tokens", ylab:"transfer ratio", ref:1, refLab:"own key", redLab:"into own final model", blueLab:"into Llama"});
+const heroTitle = () => [["Into its own model, transfer climbs to "], [f2(P.hero.self[P.hero.self.length-1][1]), C.red], ["; into Llama it stays at "], [f2(P.hero.other[P.hero.other.length-1][1]), C.blue]];
+const heroSub = "mean over Pythia-160M, Pythia-410M and OLMicro-275M checkpoints";
+
+// ---------- method figure (Extract / Map / Swap) ----------
+function methodFigure(svg){
+  const g = S("g", {}, svg);
+  const CW = 104, CH = 40, GX = 18, GY = 22, NL = 5, KB = 1, TOP = 230;
+  const dX = 150, rX = 942, discC = [720, TOP + (NL * (CH + GY) - GY) / 2], R = 150;
+  const cellY = l => TOP + (NL - 1 - l) * (CH + GY);
+  const hdr = (x, s, col) => T(g, x, 160, s, {"font-size":24, "font-weight":700, fill:col, "letter-spacing":"0.14em", "text-anchor":"middle"});
+  hdr(dX + (3 * CW + 2 * GX) / 2, "DONOR LLM", C.red); hdr(discC[0], "ROTATE + SCALE", C.ink); hdr(rX + (3 * CW + 2 * GX) / 2, "RECIPIENT LLM", C.blue);
+  const grid = x0 => { const cells = {}; for (let c = 0; c < 3; c++) for (let l = 0; l < NL; l++)
+    cells[c + "," + l] = S("rect", {x:x0 + c * (CW + GX), y:cellY(l), width:CW, height:CH, rx:10, fill:C.cell}, g); return cells; };
+  const dc = grid(dX), rc = grid(rX);
+  const tokY = cellY(0) + CH + 56;
+  const toks = (x0, words, col) => words.map((w, c) => T(g, x0 + c * (CW + GX) + CW / 2, tokY, w,
+    c === 0 ? {"font-size":30, "font-weight":700, fill:col, "text-anchor":"middle"} : {"font-size":30, fill:C.grey, "text-anchor":"middle"}));
+  toks(dX, ["Pizza", "originates", "from"], C.red); toks(rX, ["Sushi", "originates", "from"], C.blue);
+  // output of the recipient
+  const ox = rX + 3 * CW + 2 * GX + 26;
+  arrow(g, ox, tokY - 10, ox + 40, C.grey);
+  const jap = T(g, ox + 56, tokY, "Japan", {"font-size":30, "font-weight":700, fill:C.ink});
+  const ita = T(g, ox + 56, tokY, "Italy", {"font-size":30, "font-weight":700, fill:C.red, opacity:0});
+  const jw = jap.getComputedTextLength();
+  const strike = S("line", {x1:ox + 52, x2:ox + 52, y1:tokY - 10, y2:tokY - 10, stroke:C.ink, "stroke-width":3}, g);
+  // disc
+  S("circle", {cx:discC[0], cy:discC[1], r:R, fill:C.disc, stroke:C.discEdge, "stroke-width":2}, g);
+  const axB = S("g", {stroke:C.blue, "stroke-opacity":.45, "stroke-width":2}, g);
+  S("line", {x1:discC[0] - R * .85, x2:discC[0] + R * .85, y1:discC[1], y2:discC[1]}, axB);
+  S("line", {x1:discC[0], x2:discC[0], y1:discC[1] - R * .85, y2:discC[1] + R * .85}, axB);
+  const axR = S("g", {stroke:C.red, "stroke-opacity":.45, "stroke-width":2}, g);
+  S("line", {x1:-R * .7, x2:R * .7, y1:0, y2:0}, axR); S("line", {x1:0, x2:0, y1:-R * .7, y2:R * .7}, axR);
+  const RING = [[-.55, -.42], [.12, -.62], [.52, -.28], [-.62, .08], [-.02, .18], [.42, .14], [-.22, .52]];
+  const SUSHI = 6, PIZZA = [.58, -.66];
+  const rings = RING.map(([a, b]) => S("circle", {cx:discC[0] + a * R, cy:discC[1] + b * R, r:9.5, fill:"#fff", stroke:C.blue, "stroke-width":3}, g));
+  const reds = RING.map(() => S("circle", {r:8, fill:C.red}, g));
+  const pz = S("circle", {r:12, fill:C.red}, g);
+  const sLab = T(g, discC[0] + RING[SUSHI][0] * R - 16, discC[1] + RING[SUSHI][1] * R + 8, "Sushi", {"font-size":24, fill:C.blue, "text-anchor":"end"});
+  const pLab = T(g, 0, 0, "Pizza", {"font-size":24, "font-weight":700, fill:C.red});
+  const leg = S("g", {}, g); const ly = tokY;
+  S("circle", {cx:discC[0] - 112, cy:ly - 8, r:7, fill:C.red}, leg); T(leg, discC[0] - 98, ly, "donor", {"font-size":24, fill:C.grey});
+  S("circle", {cx:discC[0] + 16, cy:ly - 8, r:7, fill:"#fff", stroke:C.blue, "stroke-width":2.5}, leg); T(leg, discC[0] + 30, ly, "recipient", {"font-size":24, fill:C.grey});
+  // flying key
+  const fly = S("circle", {r:11, fill:C.red, opacity:0}, g);
+  // chips + caption
+  const CY = 770, chipDefs = [["1", "Extract"], ["2", "Map"], ["3", "Swap"]];
+  let cx = dX; const chips = chipDefs.map(([n, s]) => { const cg = S("g", {}, g);
+    const lab = T(cg, cx + 62, CY + 10, s, {"font-size":28, fill:C.ink}); const w = lab.getComputedTextLength() + 90;
+    const pill = S("rect", {x:cx, y:CY - 30, width:w, height:60, rx:30, fill:"#fff", stroke:"#d6d6d6", "stroke-width":2}, cg);
+    cg.insertBefore(pill, lab);
+    const nc = S("circle", {cx:cx + 34, cy:CY, r:17, fill:"#ececec"}, cg); const nt = T(cg, cx + 34, CY + 8, n, {"font-size":24, "font-weight":700, fill:C.grey, "text-anchor":"middle"});
+    cx += w + 16; return {pill, nc, nt}; });
+  const capX = cx + 34;
+  const caps = [["Extract.", " Take the donor's hidden state at “Pizza”."], ["Map.", " Rotate and scale it into the recipient's space."], ["Swap.", " Patch it over “Sushi”. The answer becomes Italy."]]
+    .map(([b, s]) => { const tt = T(g, capX, CY + 10, "", {"font-size":28, fill:C.ink}); const t1 = S("tspan", {"font-weight":700}, tt); t1.textContent = b;
+      const t2 = S("tspan", {}, tt); t2.textContent = s; return tt; });
+  const keyCell = [dc["0," + KB], rc["0," + KB]];
+  const keyC = [dX + CW / 2, cellY(KB) + CH / 2], recC = [rX + CW / 2, cellY(KB) + CH / 2];
+  return {g, render(t){
+    // step state
+    const st = t < 2.2 ? 0 : t < 4.4 ? 1 : 2;
+    chips.forEach((c, i) => { const a = i === st; c.pill.setAttribute("stroke", a ? C.red : "#d6d6d6"); c.nc.setAttribute("fill", a ? C.red : "#ececec"); c.nt.setAttribute("fill", a ? "#fff" : C.grey); });
+    const capK = [[0.3, 2.2], [2.2, 4.4], [4.4, 99]];
+    caps.forEach((c, i) => c.setAttribute("opacity", seg(t, capK[i][0], capK[i][0] + .3) * (1 - seg(t, capK[i][1] - .25, capK[i][1]))));
+    // 1: extract (tint layers up to the key layer, bottom-up)
+    for (let l = 0; l <= KB; l++){ const k = seg(t, .6 + .25 * l, .9 + .25 * l);
+      for (let c = 0; c < 3; c++){ const target = c === 0 ? C.redT2 : C.redT1;
+        dc[c + "," + l].setAttribute("fill", mix(C.cell, target, k)); } }
+    const kk = seg(t, 1.3, 1.6); if (kk > 0) keyCell[0].setAttribute("fill", mix(C.redT2, C.red, kk));
+    // 2: map
+    const ap = seg(t, 2.3, 2.7), rot = seg(t, 2.8, 3.9);
+    const th = (1 - rot) * -0.75, sc = lerp(.72, 1, rot), off = [(1 - rot) * -.12 * R, (1 - rot) * .1 * R];
+    const tf = ([a, b]) => [discC[0] + off[0] + sc * R * (a * Math.cos(th) - b * Math.sin(th)), discC[1] + off[1] + sc * R * (a * Math.sin(th) + b * Math.cos(th))];
+    reds.forEach((e, i) => { const p = tf(RING[i]); e.setAttribute("cx", p[0]); e.setAttribute("cy", p[1]); e.setAttribute("opacity", ap); });
+    rings.forEach(e => e.setAttribute("opacity", ap)); sLab.setAttribute("opacity", ap);
+    const pp = tf(PIZZA); pz.setAttribute("cx", pp[0]); pz.setAttribute("cy", pp[1]); pz.setAttribute("opacity", ap);
+    pLab.setAttribute("x", pp[0] + 18); pLab.setAttribute("y", pp[1] - 12); pLab.setAttribute("opacity", ap);
+    axR.setAttribute("transform", `translate(${discC[0] + off[0]} ${discC[1] + off[1]}) rotate(${th * 180 / Math.PI}) scale(${sc})`);
+    axR.setAttribute("opacity", ap * (1 - seg(t, 3.9, 4.2))); axB.setAttribute("opacity", ap);
+    // 3: swap — the mapped key flies to the recipient's Sushi cell at the same layer
+    const fl = seg(t, 4.6, 5.4), P0 = tf(PIZZA), P2 = recC, P1 = [(P0[0] + P2[0]) / 2 + 40, Math.min(P0[1], P2[1]) - 120];
+    const bz = s => [(1-s)*(1-s)*P0[0] + 2*(1-s)*s*P1[0] + s*s*P2[0], (1-s)*(1-s)*P0[1] + 2*(1-s)*s*P1[1] + s*s*P2[1]];
+    const fp = bz(fl); fly.setAttribute("cx", fp[0]); fly.setAttribute("cy", fp[1]);
+    fly.setAttribute("opacity", t >= 4.6 ? 1 - seg(t, 5.35, 5.5) : 0);
+    keyCell[1].setAttribute("fill", mix(C.cell, C.red, seg(t, 5.35, 5.6)));
+    const sk = seg(t, 5.7, 6.0); strike.setAttribute("x2", ox + 52 + sk * (jw + 8));
+    const out = seg(t, 6.05, 6.35);
+    jap.setAttribute("opacity", 1 - .7 * out); strike.setAttribute("opacity", 1 - .7 * out);
+    jap.setAttribute("transform", `translate(0 ${-34 * out})`); strike.setAttribute("transform", `translate(0 ${-34 * out})`);
+    ita.setAttribute("opacity", out); ita.setAttribute("transform", `translate(0 ${16 * (1 - out)})`);
+  }};
+}
+
+// ---------- video ----------
+const last = a => a[a.length - 1];
+const rng2 = vs => { const a = f2(Math.min(...vs)), b = f2(Math.max(...vs)); return a === b ? a : a + "–" + b; };
+C.p160 = "#6a4c93"; C.p410 = "#177a6e"; C.band = "#f3f3f3";
+
+// ================= HERO: method, then a 2x2 figure on one shared log-token axis =================
+const STORY_TITLE = () => [["Plato's key forms as language ability switches on, then stalls"]];
+function storyPanel(g, o){
+  // o: {col, top, h, title, yd, yt:[[v,label]], numBlock}
+  const sc = o.scope || [], X0 = o.col + 140, X1 = o.col + 560, Y1 = o.top + 22 + 24 * sc.length + 8, Y0 = Y1 + o.h;
+  const l0 = Math.log(0.1), l1 = Math.log(330);
+  const x = v => X0 + (Math.log(v) - l0) / (l1 - l0) * (X1 - X0), y = linScale(o.yd[0], o.yd[1], Y0, Y1);
+  T(g, o.col + 40, o.top, o.title, {"font-size":28, fill:C.grey, "font-weight":600});
+  sc.forEach((s, i) => T(g, o.col + 40, o.top + 28 + 24 * i, s, {"font-size":22, fill:C.light}));
+  o.yt.forEach(([v, s]) => { S("line", {x1:X0, x2:X1, y1:y(v), y2:y(v), stroke:C.grid, "stroke-width":1.5}, g);
+    T(g, X0 - 14, y(v) + 9, s, {"font-size":24, fill:C.light, "text-anchor":"end"}); });
+  S("line", {x1:X0, x2:X1, y1:Y0, y2:Y0, stroke:"#cfcfcf", "stroke-width":1.5}, g);
+  if (o.showX){ [[1, "1B"], [100, "100B"]].forEach(([v, s]) => T(g, x(v), Y0 + 36, s, {"font-size":24, fill:C.light, "text-anchor":"middle"}));
+    T(g, (X0 + X1) / 2, Y0 + 72, "training tokens", {"font-size":24, fill:C.grey, "text-anchor":"middle"}); }
+  const kl = S("line", {x1:x(P.pythia_first), x2:x(P.pythia_first), y1:Y1 - 6, y2:Y1 - 6, stroke:C.ink, "stroke-width":2.5, "stroke-dasharray":"8 7"}, g);
+  const ph = S("line", {x1:0, x2:0, y1:Y1 - 6, y2:Y0, stroke:"#9a9a9a", "stroke-width":2, opacity:0}, g);
+  return {x, y, X0, X1, Y0, Y1, kl, ph};
+}
+function buildStory16(g){
+  const L = 0, R = 800, TOPROW = 160, BOTROW = 446;
+  // panels
+  const pa = storyPanel(g, {col:L, top:TOPROW, title:"Language ability (LAMBADA)", scope:["mean of Pythia-160M & 410M"], h:166, yd:[0, 0.5], yt:[[0.2, "20%"], [0.4, "40%"]]});
+  const pb = storyPanel(g, {col:R, top:TOPROW, title:"Pile training loss", scope:["mean of Pythia-160M & 410M"], h:166, yd:[2, 10], yt:[[4, "4"], [8, "8"]]});
+  const pc = storyPanel(g, {col:L, top:BOTROW, title:"CKA to Llama (no rotation)", scope:["mean of Pythia-160M & 410M"], h:262, yd:[0.3, 0.72], yt:[[0.4, "0.4"], [0.6, "0.6"]], showX:true});
+  const pd = storyPanel(g, {col:R, top:BOTROW, title:"Transfer ratio", scope:["mean of Pythia-160M, 410M & OLMicro", "8.4–268B, where all three have data"], h:238, yd:[0.3, 1.06], yt:[[0.5, "0.5"]], showX:true});
+  const panels = [pa, pb, pc, pd];
+  // transfer panel extras: first-key band, own-key line
+  const band = S("rect", {x:pd.x(P.mark_lo), y:pd.Y1 - 6, width:pd.x(P.pythia_first) - pd.x(P.mark_lo), height:pd.Y0 - pd.Y1 + 6, fill:C.band, opacity:0}, g);
+  g.insertBefore(band, g.firstChild);
+  S("line", {x1:pd.X0, x2:pd.X1, y1:pd.y(1), y2:pd.y(1), stroke:C.ink, "stroke-width":2, "stroke-dasharray":"7 7"}, g);
+  T(g, pd.X0 + 4, pd.y(1) - 10, "own key", {"font-size":24, fill:C.ink});
+  // series
+  const LM = []; P.lambada_mean.filter(p => p[0] >= 0.1).forEach(p => { if (!LM.length || Math.log10(p[0]) - Math.log10(last(LM)[0]) >= 0.06) LM.push(p); });
+  const dots = LM.map(p => S("circle", {cx:pa.x(p[0]), cy:pa.y(p[1]), r:0, fill:C.ink, stroke:"#fff", "stroke-width":2}, g));
+  const mk = (col, w) => S("path", {fill:"none", stroke:col, "stroke-width":w, "stroke-linecap":"round", "stroke-linejoin":"round"}, g);
+  const LOSS = P.loss_mean.filter(p => p[0] >= 0.1), CKA = P.cka_mean.filter(p => p[0] >= 0.1);
+  const lLoss = mk(C.ink, 4.5), lCka = mk(C.ink, 4.5), lR = mk(C.red, 5), lB = mk(C.blue, 5);
+  const tipR = S("circle", {r:8, fill:C.red, opacity:0}, g), tipB = S("circle", {r:8, fill:C.blue, opacity:0}, g);
+  // numbers in each panel's right margin (x = col + 580)
+  const at = (pts, t) => interp(pts, t);
+  const tZ = P.lambada["Pythia-160M"].filter(p => p[1] === 0).slice(-1)[0][0];
+  const tB = P.lambada_mean.filter(p => p[0] < P.pythia_first).slice(-1)[0][1];
+  const numG = S("g", {opacity:0}, g);
+  T(numG, L + 580, pa.y(0.25) + 2, `0% → ${Math.round(100 * tB)}%`, {"font-size":36, "font-weight":700, fill:C.ink});
+  T(numG, L + 580, pa.y(0.25) + 34, "by the first key", {"font-size":24, fill:C.grey});
+  const L0 = P.loss_mean[0][1], Le = last(P.loss_mean)[1], Lk = at(P.loss_mean, P.pythia_first);
+  T(numG, R + 580, pb.y(3.4) + 2, `${Math.round(100 * (L0 - Lk) / (L0 - Le))}%`, {"font-size":36, "font-weight":700, fill:C.ink});
+  T(numG, R + 580, pb.y(3.4) + 30, "of the drop done", {"font-size":24, fill:C.grey});
+  T(numG, L + 580, pc.y(0.5) + 2, `${f2(at(P.cka_mean, tZ))} → ${f2(at(P.cka_mean, P.pythia_first))}`, {"font-size":36, "font-weight":700, fill:C.ink});
+  T(numG, L + 580, pc.y(0.5) + 34, `${tZ.toFixed(0)}B → ${P.pythia_first.toFixed(1)}B`, {"font-size":24, fill:C.grey});
+  // annotations
+  const aBefore = S("g", {opacity:0}, g);
+  T(aBefore, pc.X0 + 10, pc.Y1 + 36, "before 1B:", {"font-size":28, "font-weight":700, fill:C.ink, class:"halo"});
+  T(aBefore, pc.X0 + 10, pc.Y1 + 70, "flat", {"font-size":28, "font-weight":700, fill:C.ink, class:"halo"});
+  const aKey = S("g", {opacity:0}, g), kx = pb.x(P.pythia_first) + 12;
+  T(aKey, kx, pb.Y1 + 22, "first measurable key", {"font-size":26, "font-weight":700, fill:C.ink, class:"halo"});
+  T(aKey, kx, pb.Y1 + 48, `${P.pythia_first.toFixed(1)}B in Pythia`, {"font-size":24, "font-weight":700, fill:C.ink, class:"halo"});
+  T(aKey, kx, pb.Y1 + 74, "earliest checkpoint with enough", {"font-size":22, fill:C.grey, class:"halo"});
+  T(aKey, kx, pb.Y1 + 98, "recalled facts to measure a key", {"font-size":22, fill:C.grey, class:"halo"});
+  // band explanation: OLMicro's first key at the band's left edge
+  T(aKey, pd.x(P.mark_lo) - 8, pd.Y0 - 12, `${P.mark_lo.toFixed(1)}B in OLMicro`, {"font-size":24, fill:C.grey, "text-anchor":"end", class:"halo"});
+  const endBlock = (pts, col, a, b) => { const e = last(pts), ye = pd.y(e[1]), gg = S("g", {opacity:0}, g);
+    const num = T(gg, R + 580, ye + 22, f2(e[1]), {"font-size":64, "font-weight":700, fill:col, "letter-spacing":"-0.02em"});
+    T(gg, R + 582, ye + 48, a, {"font-size":24, fill:col, "font-weight":500}); T(gg, R + 582, ye + 72, b, {"font-size":24, fill:col, "font-weight":500});
+    return {gg, num, v:e[1]}; };
+  const eR = endBlock(P.hero.self, C.red, "own key", "keeps climbing"), eB = endBlock(P.hero.other, C.blue, "shared part", "stalls");
+  // timeline (local s): stage a 0.2-2.4 (0.1B->1B), pause; stage b 3.7-6.7 (1B->8.4B), key drop, pause; stage c 8.6-12.1 (8.4B->330B); ends; hold 3 s
+  const ST = [[0.2, 2.4, 0.1, 1.0], [3.7, 6.7, 1.0, P.pythia_first], [8.6, 12.1, P.pythia_first, 330]];
+  const tcAt = u => { if (u <= ST[0][0]) return 0.1;
+    for (let i = 0; i < ST.length; i++){ const [a, b, t0, t1] = ST[i];
+      if (u <= b) return Math.exp(Math.log(t0) + clamp((u - a) / (b - a)) * (Math.log(t1) - Math.log(t0)));
+      if (i + 1 < ST.length && u < ST[i + 1][0]) return t1; }
+    return 330; };
+  const KEY = 6.7;
+  return {dur: 12.1 + 1.3 + 3.0, update(u){
+    const done = u >= 1e6, tc = done ? 330 : tcAt(u), moving = !done && ST.some(([a, b]) => u >= a - 0.2 && u <= b + 0.3);
+    panels.forEach(p => { const xx = p.x(tc); p.ph.setAttribute("x1", xx); p.ph.setAttribute("x2", xx);
+      p.ph.setAttribute("opacity", done ? 0 : (u >= 0 && u <= 12.4 ? 1 - seg(u, 12.1, 12.4) : 0)); });
+    LM.forEach((p, i) => { const k = clamp((Math.log10(tc) - Math.log10(p[0])) / 0.2); dots[i].setAttribute("r", 8 * ease(k) * (1 + 0.25 * Math.sin(Math.PI * k))); });
+    [[lLoss, LOSS, pb], [lCka, CKA, pc]].forEach(([l, pts, p]) => l.setAttribute("d", dPath(tc <= pts[0][0] ? [] : ptsUpTo(pts, tc), p.x, p.y)));
+    [[lR, tipR, P.hero.self], [lB, tipB, P.hero.other]].forEach(([l, tip, pts]) => { const pp = tc <= pts[0][0] ? [] : ptsUpTo(pts, tc);
+      l.setAttribute("d", dPath(pp, pd.x, pd.y)); if (pp.length){ const q = last(pp); tip.setAttribute("cx", pd.x(q[0])); tip.setAttribute("cy", pd.y(q[1])); }
+      tip.setAttribute("opacity", pp.length ? 1 : 0); });
+    const kk = done ? 1 : seg(u, KEY, KEY + 0.6);
+    panels.forEach((p, i) => p.kl.setAttribute("y2", lerp(p.Y1 - 6, p.Y0, clamp(kk * 2 - (i % 2) * 0.0 - Math.floor(i / 2) * 1))));
+    band.setAttribute("opacity", kk);
+    aBefore.setAttribute("opacity", done ? 1 : seg(u, 2.5, 2.9));
+    aKey.setAttribute("opacity", done ? 1 : seg(u, KEY + 0.4, KEY + 0.8));
+    numG.setAttribute("opacity", done ? 1 : seg(u, KEY + 0.6, KEY + 1.1));
+    [[eB, 12.3], [eR, 12.9]].forEach(([e, a]) => { const k = done ? 1 : seg(u, a, a + 0.5); e.gg.setAttribute("opacity", k); e.num.textContent = f2(e.v * (done ? 1 : seg(u, a, a + 0.6))); });
+  }};
+}
+function titleHead(svg, parts){ const g = S("g", {}, svg); const tt = T(g, PX0, 96, "", {"font-size":42, "font-weight":700, fill:C.ink, "letter-spacing":"-0.01em"});
+  parts.forEach(([s, col]) => { const ts = S("tspan", {fill: col || C.ink}, tt); ts.textContent = s; }); return g; }
+function buildStoryVideo16(){
+  const svg = svgRoot();
+  const head = titleHead(svg, STORY_TITLE());
+  const pre = S("g", {opacity:0.15}, svg); buildStory16(pre).update(1e9);
+  const fig = S("g", {opacity:0}, svg); const F = buildStory16(fig);
+  const m = methodFigure(svg);
+  // 0-1.5 claim + preview | 1.5-1.9 out | method (original speed) from 1.9, Swap lands ~8.3 | pause 1.3 | out 9.6-10.0 | figure from 10.4
+  const M0 = 1.6, F0 = 10.4;
+  window.VIDEO_DUR = F0 + F.dur;
+  window.render = t => {
+    head.setAttribute("opacity", 1 - seg(t, 1.5, 1.9) + seg(t, 9.8, 10.2));
+    pre.setAttribute("opacity", 0.15 * (1 - seg(t, 1.5, 1.9)));
+    m.g.setAttribute("opacity", seg(t, 1.8, 2.2) * (1 - seg(t, 9.6, 10.0)));
+    m.render(t - M0);
+    fig.setAttribute("opacity", seg(t, 9.9, 10.3));
+    F.update(t - F0);
+  };
+}
+
+// ================= ONE-WAY (16:9) =================
+const ONEWAY_TITLE = () => { const O = P.oneway; return [["Small → Llama: "], [rng2(O.map(o => o.fwd)), C.blue], [". Llama → small: "], [rng2(O.map(o => o.rev)), C.red]]; };
+function buildOneway16(g){
+  const O = P.oneway, X0 = 560, X1 = 1300, x = linScale(0, 1.15, X0, X1);
+  const top = 200, blockH = 222, rowH = 78;
+  T(g, PX0, 146, "each model separately · final checkpoints · same facts both directions · 1.0 = the recipient's own key", {"font-size":26, fill:C.grey});
+  O.forEach((o, i) => S("rect", {x:100, y:top + i * blockH, width:1400, height:blockH - 22, rx:20, fill:"#f6f6f6"}, g));
+  const bot = top + O.length * blockH - 22;
+  S("line", {x1:x(1), x2:x(1), y1:top - 30, y2:bot + 10, stroke:C.ink, "stroke-width":2.5, "stroke-dasharray":"8 7"}, g);
+  T(g, x(1) + 12, top - 10, "own key", {"font-size":26, fill:C.ink});
+  const rows = [];
+  O.forEach((o, i) => { const y0 = top + i * blockH;
+    T(g, 140, y0 + 112, o.short, {"font-size":34, "font-weight":700, fill:C.ink});
+    [[`→ Llama`, o.fwd, C.blue], [`Llama →`, o.rev, C.red]].forEach(([lab, v, col], j) => {
+      const ty = y0 + 62 + j * rowH;
+      T(g, 380, ty + 10, lab, {"font-size":30, fill:col, "font-weight":500});
+      const bar = S("line", {x1:x(0), x2:x(0), y1:ty, y2:ty, stroke:col, "stroke-width":7, "stroke-opacity":.3, "stroke-linecap":"round", opacity:0}, g);
+      const dot = S("circle", {cx:x(0), cy:ty, r:15, fill:col, opacity:0}, g);
+      const num = T(g, x(0) + 28, ty + 22, f2(0), {"font-size":60, "font-weight":700, fill:col, "letter-spacing":"-0.02em", class:"halo", opacity:0});
+      rows.push({bar, dot, num, v, s: 2.0 + i * 2.4 + j * 1.1});
+    }); });
+  return {dur: 2.0 + O.length * 2.4 + 2.5, update(t){
+    rows.forEach(r => { const k = seg(t, r.s, r.s + 0.8), xv = x(r.v * k), on = k > 0 ? 1 : 0;
+      r.bar.setAttribute("x2", xv); r.bar.setAttribute("opacity", on); r.dot.setAttribute("cx", xv); r.dot.setAttribute("opacity", on);
+      r.num.setAttribute("x", xv + 28); r.num.textContent = f2(r.v * k); r.num.setAttribute("opacity", on); }); }};
+}
+// ================= CKA (16:9) =================
+const CKA_TITLE = () => [["Without any rotation, CKA to own final reaches "], [f2(last(P.cka.self)[1]), C.red], ["; to Llama, "], [f2(last(P.cka.other)[1]), C.blue]];
+function buildCka16(g){
+  T(g, PX0, 146, "outlier-trimmed CKA at the key layer, mean over the three models", {"font-size":26, fill:C.grey});
+  const ch = lineChart(g, {red:P.cka.self, blue:P.cka.other, xd:[P.cka.self[0][0] * 0.85, last(P.cka.self)[0] * 1.02], yd:[0.2, 1.06], yt:[0.25, 0.5, 0.75], yfmt:v => v.toFixed(2),
+    xt:[[3, "3B"], [30, "30B"], [300, "300B"]], xlab:"training tokens", ylab:"CKA", ref:1, refLab:"identical", startLabels:false, redLab:"to own final model", blueLab:"to Llama"});
+  return {dur: 8.6, update(t){ ch.draw(seg(t, 2.0, 5.6)); ch.endIn(seg(t, 5.4, 5.8), seg(t, 5.5, 6.4), 0); ch.band.setAttribute("opacity", seg(t, 6.0, 6.5)); }};
+}
+
+// ================= MAPS: all 18 variants x 4 pairs, delta vs base rotation =================
+const fD = d => Math.abs(d) < 0.005 ? "0.00" : (d > 0 ? "+" : "−") + Math.abs(d).toFixed(2);
+const MAPS_TITLE = () => { const M = P.maps_full, sm = M.pairs.filter(p => p.into_llama);
+  const mx = Math.max(...sm.flatMap(p => Object.values(p.cells).map(c => c.d)));
+  return [[`${Object.keys(M.vlabel).length} richer maps add at most `], [`+${mx.toFixed(2)}`, C.blue]]; };
+function buildMaps16(g){
+  const M = P.maps_full, vl = M.vlabel, pairs = M.pairs, sm = pairs.filter(p => p.into_llama);
+  const order = Object.keys(vl).sort((a, b) => sm.reduce((s, p) => s + p.cells[b].d, 0) - sm.reduce((s, p) => s + p.cells[a].d, 0));
+  T(g, PX0, 140, "change in transfer ratio vs. the base rotation (orthogonal + global scale)", {"font-size":26, fill:C.grey});
+  const LX = 120, CX0 = 840, CW = 170, GAP = 8, HY = 196, BY = 246, RY0 = 288, RH = 31.5;
+  const cx = j => CX0 + j * (CW + GAP);
+  // legend
+  const lg = S("g", {}, g); const lx = 1180;
+  S("rect", {x:lx, y:HY - 76, width:22, height:22, rx:4, fill:C.blue, "fill-opacity":0.75}, lg); T(lg, lx + 30, HY - 58, "better", {"font-size":24, fill:C.grey});
+  S("rect", {x:lx + 130, y:HY - 76, width:22, height:22, rx:4, fill:C.red, "fill-opacity":0.75}, lg); T(lg, lx + 160, HY - 58, "worse", {"font-size":24, fill:C.grey});
+  T(lg, lx + 250, HY - 58, "bold = sig.", {"font-size":24, fill:C.grey, "font-weight":700});
+  // column headers
+  pairs.forEach((p, j) => { const [a, b] = p.label.split(" → ");
+    T(g, cx(j) + CW / 2, HY - 8, a, {"font-size":24, fill:p.into_llama ? C.blue : C.red, "font-weight":700, "text-anchor":"middle"});
+    T(g, cx(j) + CW / 2, HY + 20, "→ " + b, {"font-size":24, fill:p.into_llama ? C.blue : C.red, "font-weight":700, "text-anchor":"middle"}); });
+  // base row
+  const baseG = S("g", {opacity:0}, g);
+  T(baseG, LX, BY + 8, "base rotation (transfer ratio)", {"font-size":24, fill:C.ink, "font-weight":700});
+  pairs.forEach((p, j) => { S("rect", {x:cx(j), y:BY - 18, width:CW, height:28, rx:5, fill:"#ececec"}, baseG);
+    T(baseG, cx(j) + CW / 2, BY + 4, f2(p.base), {"font-size":24, fill:C.ink, "font-weight":700, "text-anchor":"middle"}); });
+  S("line", {x1:LX, x2:cx(3) + CW, y1:BY + 20, y2:BY + 20, stroke:"#cfcfcf", "stroke-width":1.5}, g);
+  // variant rows
+  const rows = order.map((k, i) => { const y = RY0 + i * RH, rg = S("g", {opacity:0}, g);
+    T(rg, LX, y + 8, vl[k], {"font-size":24, fill:C.ink});
+    pairs.forEach((p, j) => { const c = p.cells[k], a = Math.min(1, Math.abs(c.d) / 0.25);
+      S("rect", {x:cx(j), y:y - 13, width:CW, height:RH - 4, rx:5, fill:c.d >= 0 ? C.blue : C.red, "fill-opacity":(0.08 + 0.82 * a).toFixed(3)}, rg);
+      T(rg, cx(j) + CW / 2, y + 8, fD(c.d), {"font-size":24, "text-anchor":"middle", fill: a > 0.45 ? "#fff" : C.ink, "font-weight": c.sig ? 700 : 400}); });
+    return {rg, k, y}; });
+  // best cell per column
+  const best = pairs.map((p, j) => { const k = order.reduce((b, kk) => p.cells[kk].d > p.cells[b].d ? kk : b, order[0]);
+    const i = order.indexOf(k), y = RY0 + i * RH;
+    return S("rect", {x:cx(j) - 3, y:y - 16, width:CW + 6, height:RH + 2, rx:7, fill:"none", stroke:C.ink, "stroke-width":3.5, opacity:0}, g); });
+  // timeline: base 1.8-2.3; rows 2.5-6.5; pause; best 7.5-8.1; hold 3 s
+  return {dur: 11.1, update(t){
+    const done = t >= 1e6;
+    baseG.setAttribute("opacity", done ? 1 : seg(t, 1.8, 2.3));
+    rows.forEach((r, i) => { const a = 2.5 + i * (4.0 / rows.length), k = done ? 1 : seg(t, a, a + 0.35);
+      r.rg.setAttribute("opacity", k); r.rg.setAttribute("transform", `translate(0 ${8 * (1 - k)})`); });
+    best.forEach((b, j) => b.setAttribute("opacity", done ? 1 : seg(t, 7.5 + 0.12 * j, 8.0 + 0.12 * j)));
+  }};
+}
+
+
+// ================= FIX FAMILIES: 5 families x 4 pairs, best delta vs base =================
+const FAM_TITLE = () => { const F = P.families, sm = P.maps_full.pairs.map((p, j) => p.into_llama ? j : -1).filter(j => j >= 0);
+  const mx = Math.max(...F.flatMap(f => sm.map(j => f.cells[j] ? f.cells[j].d : -9)));
+  return [["Into Llama, nothing we tried adds more than "], [`+${mx.toFixed(2)}`, C.blue]]; };
+function buildFamilies16(g){
+  const F = P.families, pairs = P.maps_full.pairs;
+  T(g, PX0, 140, "best change in transfer ratio vs. the base rotation, per kind of fix", {"font-size":26, fill:C.grey});
+  T(g, PX0, 170, "each pair separately · final checkpoints · best variant per family", {"font-size":22, fill:C.light});
+  const LX = 120, CX0 = 840, CW = 170, GAP = 8, HY = 196, BY = 248, RY0 = 300, RH = 116;
+  const cx = j => CX0 + j * (CW + GAP);
+  const lg = S("g", {}, g); const lx = 1180;
+  S("rect", {x:lx, y:120, width:22, height:22, rx:4, fill:C.blue, "fill-opacity":0.75}, lg); T(lg, lx + 30, 138, "better", {"font-size":24, fill:C.grey});
+  S("rect", {x:lx + 130, y:120, width:22, height:22, rx:4, fill:C.red, "fill-opacity":0.75}, lg); T(lg, lx + 160, 138, "worse", {"font-size":24, fill:C.grey});
+  T(lg, lx + 250, 138, "bold = sig.", {"font-size":24, fill:C.grey, "font-weight":700});
+  pairs.forEach((p, j) => { const [a, b] = p.label.split(" → ");
+    T(g, cx(j) + CW / 2, HY - 8, a, {"font-size":24, fill:p.into_llama ? C.blue : C.red, "font-weight":700, "text-anchor":"middle"});
+    T(g, cx(j) + CW / 2, HY + 20, "→ " + b, {"font-size":24, fill:p.into_llama ? C.blue : C.red, "font-weight":700, "text-anchor":"middle"}); });
+  const baseG = S("g", {opacity:0}, g);
+  T(baseG, LX, BY + 8, "base rotation (transfer ratio)", {"font-size":24, fill:C.ink, "font-weight":700});
+  pairs.forEach((p, j) => { S("rect", {x:cx(j), y:BY - 18, width:CW, height:28, rx:5, fill:"#ececec"}, baseG);
+    T(baseG, cx(j) + CW / 2, BY + 4, f2(p.base), {"font-size":24, fill:C.ink, "font-weight":700, "text-anchor":"middle"}); });
+  S("line", {x1:LX, x2:cx(3) + CW, y1:BY + 22, y2:BY + 22, stroke:"#cfcfcf", "stroke-width":1.5}, g);
+  const trunc = (s, n) => s.length <= n ? s : s.slice(0, n - 1).replace(/[ ,]+$/, "") + "…";
+  const rows = F.map((f, i) => { const y0 = RY0 + i * RH;
+    const lab = S("g", {opacity:0}, g);
+    T(lab, LX, y0 + 30, f.name, {"font-size":30, "font-weight":700, fill:C.ink});
+    T(lab, LX, y0 + 60, f.expl, {"font-size":24, fill:C.grey});
+    const mem = []; let more = 0; f.members.forEach(s => { const cand = mem.concat([s]).join(", ");
+      if (cand.length <= 50 && !more) mem.push(s); else more++; });
+    T(lab, LX, y0 + 88, mem.join(", ") + (more ? ` + ${more} more` : ""), {"font-size":24, fill:"#a0a0a0"});
+    const cells = pairs.map((p, j) => { const c = f.cells[j], cg = S("g", {opacity:0}, g);
+      if (!c){ S("rect", {x:cx(j), y:y0 + 6, width:CW, height:RH - 22, rx:8, fill:"#f6f6f6"}, cg);
+        T(cg, cx(j) + CW / 2, y0 + 66, "–", {"font-size":36, fill:C.light, "text-anchor":"middle"}); return {cg, c}; }
+      const a = Math.min(1, Math.abs(c.d) / 0.25);
+      S("rect", {x:cx(j), y:y0 + 6, width:CW, height:RH - 22, rx:8, fill:c.d >= 0 ? C.blue : C.red, "fill-opacity":(0.08 + 0.82 * a).toFixed(3)}, cg);
+      T(cg, cx(j) + CW / 2, y0 + 66, fD(c.d), {"font-size":36, "text-anchor":"middle", fill: a > 0.45 ? "#fff" : C.ink, "font-weight": c.sig ? 700 : 400});
+      return {cg, c}; });
+    return {lab, cells, y0}; });
+  const best = pairs.map((p, j) => { let bi = -1, bd = -9; F.forEach((f, i) => { if (f.cells[j] && f.cells[j].d > bd){ bd = f.cells[j].d; bi = i; } });
+    return S("rect", {x:cx(j) - 4, y:RY0 + bi * RH + 2, width:CW + 8, height:RH - 14, rx:10, fill:"none", stroke:C.ink, "stroke-width":4, opacity:0}, g); });
+  // timeline: base 1.8-2.3; family i at 2.8 + 2.2 i (label 0.4 s, cells 0.6 s, then ~1.2 s pause); outlines 13.8; hold 3 s
+  return {dur: 17.4, update(t){
+    const done = t >= 1e6;
+    baseG.setAttribute("opacity", done ? 1 : seg(t, 1.8, 2.3));
+    rows.forEach((r, i) => { const s = 2.8 + i * 2.2;
+      const kl = done ? 1 : seg(t, s, s + 0.4); r.lab.setAttribute("opacity", kl); r.lab.setAttribute("transform", `translate(0 ${10 * (1 - kl)})`);
+      r.cells.forEach((c, j) => { const k = done ? 1 : seg(t, s + 0.4 + 0.12 * j, s + 0.75 + 0.12 * j); c.cg.setAttribute("opacity", k); }); });
+    best.forEach((b, j) => b.setAttribute("opacity", done ? 1 : seg(t, 13.8 + 0.15 * j, 14.3 + 0.15 * j)));
+  }};
+}
+
+function buildFigureVideo16(title, builder){
+  const svg = svgRoot(); titleHead(svg, title);
+  const pre = S("g", {}, svg); builder(pre).update(1e9);
+  const anim = S("g", {opacity:0}, svg); const A = builder(anim);
+  window.VIDEO_DUR = A.dur;
+  window.render = t => { pre.setAttribute("opacity", 0.15 * (1 - seg(t, 1.2, 1.6))); anim.setAttribute("opacity", seg(t, 1.4, 1.8)); A.update(t); };
+}
+function buildFigureStill16(title, builder){ const svg = svgRoot(); titleHead(svg, title); builder(S("g", {}, svg)).update(1e9); }
+const STILLS = {
+  hero_final: () => buildFigureStill16(STORY_TITLE(), buildStory16),
+  oneway_final: () => buildFigureStill16(ONEWAY_TITLE(), buildOneway16),
+  cka_final: () => buildFigureStill16(CKA_TITLE(), buildCka16),
+  maps_final: () => buildFigureStill16(FAM_TITLE(), buildFamilies16),
+};
+const VIDEOS = {
+  "video:hero": () => buildStoryVideo16(),
+  "video:oneway": () => buildFigureVideo16(ONEWAY_TITLE(), buildOneway16),
+  "video:cka": () => buildFigureVideo16(CKA_TITLE(), buildCka16),
+  "video:maps": () => buildFigureVideo16(FAM_TITLE(), buildFamilies16),
+};
+window.setup = async (mode) => {
+  await document.fonts.load('700 38px "DM Sans"'); await document.fonts.load('400 24px "DM Sans"');
+  await document.fonts.ready;
+  if (VIDEOS[mode]) VIDEOS[mode](); else STILLS[mode]();
+  const sizes = [...document.querySelectorAll("text")].filter(e => (e.textContent || "").trim()).map(e => parseFloat(getComputedStyle(e).fontSize));
+  return {fonts:[...document.fonts].filter(f => f.status === "loaded").map(f => f.family), minFont: Math.min(...sizes), dur: window.VIDEO_DUR || null};
+};
+</script></body></html>

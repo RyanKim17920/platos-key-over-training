@@ -1,0 +1,1672 @@
+<title>Plato's Key Over Training</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Serif+Display&display=swap">
+<style>
+:root{
+  --bg:#ffffff; --fg:#1a1a1a; --muted:#6b6b6b; --faint:#8f8f8f;
+  --rule:#ececec; --rule-strong:#d6d6d6; --axis:#cfcfcf; --grid:#f0f0f0;
+  --cell:#ececec; --disc:#f4f4f4; --disc-edge:#e4e4e4; --band:#f5f5f5;
+  --tip:#ffffff; --shadow:rgba(0,0,0,.09);
+  --self:#b8372b; --other:#2f6db5;
+  --p160:#6a4c93; --p410:#177a6e; --olm:#c47a17;
+  --heat0:#f4f4f4; --heat1:#e29a90; --heat2:#8e2419;
+  --sans:"DM Sans", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --serif:"DM Serif Display", Georgia, serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111111; --fg:#ececec; --muted:#a6a6a6; --faint:#7d7d7d;
+  --rule:#262626; --rule-strong:#3a3a3a; --axis:#444444; --grid:#1d1d1d;
+  --cell:#262626; --disc:#1b1b1b; --disc-edge:#2e2e2e; --band:#191919;
+  --tip:#1b1b1b; --shadow:rgba(0,0,0,.5);
+  --self:#e8695c; --other:#5d9ce8;
+  --p160:#a88bd6; --p410:#3dbfae; --olm:#e9a53f;
+  --heat0:#1e1e1e; --heat1:#8a3a31; --heat2:#ffa194;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#111111; --fg:#ececec; --muted:#a6a6a6; --faint:#7d7d7d;
+  --rule:#262626; --rule-strong:#3a3a3a; --axis:#444444; --grid:#1d1d1d;
+  --cell:#262626; --disc:#1b1b1b; --disc-edge:#2e2e2e; --band:#191919;
+  --tip:#1b1b1b; --shadow:rgba(0,0,0,.5);
+  --self:#e8695c; --other:#5d9ce8;
+  --p160:#a88bd6; --p410:#3dbfae; --olm:#e9a53f;
+  --heat0:#1e1e1e; --heat1:#8a3a31; --heat2:#ffa194;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--fg);
+  font-family:var(--sans);
+  font-size:16px;
+  line-height:1.65;
+  font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+}
+.page{
+  max-width:760px;
+  margin:0 auto;
+  padding-top:48px;
+  padding-bottom:80px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+  display:flex;
+  flex-direction:column;
+  gap:72px;
+}
+p{margin:0}
+.prose{max-width:66ch}
+.prose strong{font-weight:600}
+.c-self{color:var(--self)}
+.c-other{color:var(--other)}
+
+/* Header */
+.above-fold{display:flex;flex-direction:column;gap:40px}
+h1{
+  font-family:var(--serif);
+  font-weight:400;
+  font-size:clamp(32px, 6vw, 46px);
+  line-height:1.08;
+  letter-spacing:-0.01em;
+  margin:0 0 14px;
+  max-width:20ch;
+  text-wrap:balance;
+}
+.deck{color:var(--muted);max-width:62ch}
+.deck strong{color:var(--fg);font-weight:600}
+
+/* Figure titles (Hazy-style) */
+figure{margin:0;display:flex;flex-direction:column;gap:14px;min-width:0}
+.fig-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 20px}
+.fig-tt{display:flex;flex-direction:column;gap:2px;min-width:0;max-width:60ch}
+.ft{margin:0;font-size:18px;line-height:1.3;font-weight:700;letter-spacing:-0.005em;text-wrap:balance}
+.fs{margin:0;font-size:14px;line-height:1.45;color:var(--muted)}
+.fl{color:var(--faint);font-weight:700;margin-right:.45em}
+figcaption{font-size:14px;line-height:1.5;color:var(--muted);max-width:70ch}
+figcaption b{color:var(--fg);font-weight:600}
+figcaption code{font-size:.92em}
+
+/* Method diagram */
+.method svg{display:block;width:100%;height:auto;overflow:visible}
+.method .md-narrow{display:none}
+.md-head{font-size:12px;font-weight:700;letter-spacing:.12em}
+.md-sub{font-size:11.5px;fill:var(--muted)}
+.md-cell{fill:var(--cell)}
+.md-ov{fill:var(--self)}
+.md-tok{font-size:14px;fill:var(--muted)}
+.md-subj{font-weight:700}
+.md-depth{font-size:10.5px;fill:var(--faint)}
+.md-disc{fill:var(--disc);stroke:var(--disc-edge);stroke-width:1.5}
+.md-axB{stroke:var(--other);stroke-opacity:.45;stroke-width:1.4}
+.md-axR{stroke:var(--self);stroke-opacity:.45;stroke-width:1.4}
+.md-ring{fill:var(--bg);stroke:var(--other);stroke-width:1.8}
+.md-red{fill:var(--self)}
+.md-lab{font-size:12.5px}
+.md-leg{font-size:12px;fill:var(--muted)}
+.md-ans{font-size:17px;font-weight:700}
+.md-arr{stroke:var(--muted);stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.md-strike{stroke:var(--fg);stroke-width:2}
+.fill-fg{fill:var(--fg)} .fill-self{fill:var(--self)} .fill-other{fill:var(--other)}
+.md-ctrl{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px}
+.md-chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{
+  display:inline-flex;align-items:center;gap:8px;
+  font:500 14px/1 var(--sans);color:var(--fg);
+  background:var(--bg);border:1.5px solid var(--rule-strong);border-radius:999px;
+  padding:5px 14px 5px 5px;cursor:pointer;
+}
+.chip-n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--cell);color:var(--muted);font-size:12px;font-weight:700}
+.chip[aria-pressed="true"]{border-color:var(--self)}
+.chip[aria-pressed="true"] .chip-n{background:var(--self);color:var(--bg)}
+.chip:focus-visible,.md-pause:focus-visible,.seg button:focus-visible{outline:2px solid var(--other);outline-offset:2px}
+.md-pause{
+  flex:none;display:inline-grid;place-items:center;width:34px;height:34px;
+  border:1.5px solid var(--rule-strong);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer;padding:0;
+}
+.md-pause svg{width:14px;height:14px;display:block}
+.md-cap{font-size:15px;line-height:1.5;min-height:3em}
+.md-cap b{font-weight:700}
+.md-cap sub{font-size:.7em}
+@media (max-width:560px){
+  .method .md-wide{display:none}
+  .method .md-narrow{display:block;max-width:400px;margin:0 auto}
+  .md-cap{min-height:4.5em}
+}
+@media (prefers-reduced-motion: reduce){.md-pause{display:none}}
+
+/* Hero numbers */
+.hero-stats{display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:14px 24px;margin-top:4px}
+.hstat{display:flex;flex-direction:column;gap:0;min-width:0}
+.hstat-lab{font-size:13px;color:var(--muted)}
+.hstat-val{font-size:22px;font-weight:700;line-height:1.25;letter-spacing:-0.01em}
+.hstat-val .c-sep{color:var(--faint);font-size:13px;font-weight:400;margin:0 5px}
+.hstat-det{font-size:12.5px;color:var(--faint);line-height:1.4}
+.nw{white-space:nowrap}
+@media (max-width:620px){.hero-stats{grid-template-columns:1fr;gap:12px}}
+
+/* Sections */
+.section{display:flex;flex-direction:column;gap:28px}
+.sec-copy{display:flex;flex-direction:column;gap:10px}
+h2{font-family:var(--sans);font-weight:700;font-size:24px;line-height:1.25;letter-spacing:-0.01em;margin:0}
+.sec-n{color:var(--self);margin-right:.5em}
+
+/* Quiet pills */
+.fig-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ctrl-label{font-size:13px;color:var(--faint)}
+.seg{display:inline-flex;gap:2px;flex-wrap:wrap}
+.seg button{
+  font:500 13px/1 var(--sans);color:var(--muted);
+  background:transparent;border:1px solid transparent;border-radius:999px;
+  padding:5px 11px;cursor:pointer;
+}
+.seg button:hover{color:var(--fg)}
+.seg button[aria-pressed="true"]{color:var(--fg);border-color:var(--rule-strong);background:var(--bg);font-weight:600}
+
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--muted);align-items:center}
+.legend .it{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.legend svg{display:block;overflow:visible}
+
+.pair-grid{display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));column-gap:32px;row-gap:10px;position:relative}
+.pair-grid > .panel + .panel{margin-top:0}
+@media (max-width:700px){.pair-grid > .panel:nth-of-type(n+3){margin-top:30px}}
+@media (max-width:700px){.pair-grid{grid-template-columns:1fr}}
+.panel{min-width:0;display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:10px}
+.panel > .fig-tt{align-self:start}
+.panel .ft{font-size:16px}
+.panel .fs{font-size:13.5px}
+.chart-box{position:relative;min-width:0}
+.chart-box svg{display:block;overflow:visible;touch-action:pan-y}
+
+/* Tooltips */
+.tip{
+  position:absolute;pointer-events:none;
+  background:var(--tip);color:var(--fg);
+  border:1px solid var(--rule);border-radius:8px;
+  padding:9px 11px;font-size:12.5px;line-height:1.4;
+  box-shadow:0 8px 24px var(--shadow);
+  z-index:10;max-width:min(360px, calc(100% - 8px));
+}
+.tip-hd{font-weight:700;font-size:12.5px;margin-bottom:5px}
+.tip table{border-collapse:collapse;width:100%}
+.tip th{font-weight:500;color:var(--faint);text-align:right;padding:0 0 3px 12px;white-space:nowrap;font-size:11.5px}
+.tip th:first-child{text-align:left;padding-left:0}
+.tip td{text-align:right;padding:1.5px 0 1.5px 12px;white-space:nowrap;font-weight:600}
+.tip td:first-child{text-align:left;padding-left:0;font-weight:400}
+.tip .sw{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.tip .dim{color:var(--faint);font-weight:400}
+.tip-foot{margin-top:5px;font-size:11.5px;color:var(--muted)}
+.tip-line{margin:2px 0}
+.tip-line strong{font-weight:700}
+
+/* SVG text */
+.axis text, .lbl{fill:var(--faint);font-size:12px;font-family:var(--sans);font-variant-numeric:tabular-nums}
+.ann{fill:var(--fg);font-size:12.5px;font-family:var(--sans)}
+.ann.mut{fill:var(--muted)}
+.empty{fill:var(--faint);font-size:12.5px;font-family:var(--sans)}
+.axis .xtitle{fill:var(--muted);font-size:12px}
+.axis .unit{fill:var(--muted);font-size:12px}
+.dlab{font-size:12.5px;font-weight:700;font-family:var(--sans)}
+.rowlab{fill:var(--fg);font-size:13px;font-family:var(--sans)}
+.vlab{font-family:var(--sans);font-size:13px;font-variant-numeric:tabular-nums;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;paint-order:stroke}
+.reflab{fill:var(--fg);font-size:12.5px;font-family:var(--sans)}
+
+/* Methods & details */
+details summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;justify-content:space-between;gap:12px;user-select:none}
+details summary::-webkit-details-marker{display:none}
+details summary:focus-visible{outline:2px solid var(--other);outline-offset:4px;border-radius:3px}
+.summary-toggle{font-size:13px;color:var(--faint)}
+details[open] .summary-toggle::before{content:"Hide"}
+details:not([open]) .summary-toggle::before{content:"Show"}
+.methods-grid{display:grid;grid-template-columns:170px minmax(0, 1fr);gap:12px 24px;margin:18px 0 0;font-size:14.5px;line-height:1.6}
+.methods-grid dt{font-weight:700;margin:0}
+.methods-grid dd{margin:0;color:var(--muted)}
+.sub-details{padding-top:4px}
+.sub-details summary{font-size:14.5px;font-weight:600;color:var(--fg);justify-content:flex-start}
+.sub-details summary::before{content:"+";display:inline-block;width:1em;color:var(--faint);font-weight:400}
+.sub-details[open] summary::before{content:"–"}
+.sub-details summary .summary-toggle{display:none}
+.sub-details .detail-body{margin-top:12px;display:flex;flex-direction:column;gap:12px;font-size:14px;color:var(--muted)}
+.data-tbl-wrap{overflow-x:auto}
+.data-tbl{border-collapse:collapse;width:100%;font-size:13px;line-height:1.45}
+.data-tbl th{font-weight:600;color:var(--muted);text-align:left;padding:6px 12px 7px 0;border-bottom:1px solid var(--rule-strong);white-space:nowrap}
+.data-tbl th.num,.data-tbl td.num{text-align:right;padding-left:12px;padding-right:0;white-space:nowrap}
+.data-tbl td{padding:6px 12px 6px 0;border-bottom:1px solid var(--rule);color:var(--fg);vertical-align:top}
+.data-tbl td.muted{color:var(--muted)}
+.data-tbl .pos{color:var(--other);font-weight:600}
+.data-tbl .neg{color:var(--self)}
+.data-tbl .base-row td{font-weight:700}
+.data-tbl .best-row td{font-weight:700;border-top:1px solid var(--rule-strong)}
+.data-tbl .best-row .bn{display:block;font-weight:400;font-size:11.5px;color:var(--muted)}
+@media (max-width:640px){
+  .methods-grid{grid-template-columns:1fr;gap:4px}
+  .methods-grid dt{margin-top:12px}
+  .methods-grid dt:first-child{margin-top:0}
+}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<article class="page">
+  <section class="above-fold" aria-label="Main finding">
+    <header>
+      <h1>Models learn a shared fact key early, then refine their own</h1>
+      <p class="deck">
+        <strong>Pythia-160M/410M</strong> (2023 transformers, Pile) and <strong>OLMicro-275M</strong> (hybrid DeltaNet, Dolma 3) tracked across pretraining.
+      </p>
+    </header>
+
+    <figure class="method" id="method">
+      <div class="md-art" role="img" aria-label="Diagram of the key-swap method in three steps. Extract: in the donor model, take the hidden state at the subject token Pizza, about 30% of the way up the layers, from the prompt Pizza originates from. Map: carry it into the recipient model's space with a scaled rotation, z_B = mu_B + s times R of (z_A minus mu_A). The recipient is the model's own final checkpoint or a model from another family. Swap: patch it over Sushi in Sushi originates from; the recipient's answer changes from Japan to Italy. Transfer ratio: 1.0 means as good as the recipient's own key, 0.0 means as good as the average key.">
+        <svg class="md-wide" id="mdWide" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"></svg>
+        <svg class="md-narrow" id="mdNarrow" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"></svg>
+      </div>
+      <div class="md-ctrl">
+        <div class="md-chips" role="group" aria-label="Method step" id="mdChips"></div>
+        <button type="button" class="md-pause" id="mdPause" aria-label="Pause animation"></button>
+      </div>
+      <p class="md-cap" id="mdCap" aria-live="polite"></p>
+      <figcaption><b>Figure 1.</b> Swapping a fact key between models. Tokens run left to right, layers bottom to top. Transfer ratio: 1.0 = the recipient's own key, 0.0 = the average key.</figcaption>
+    </figure>
+
+    <figure id="sec-hero">
+      <div class="fig-head">
+        <div class="fig-tt">
+          <p class="ft" id="heroTitle"></p>
+          <p class="fs">transfer ratio over training, mean of three models (thin lines: each model)</p>
+        </div>
+        <div class="fig-controls">
+          <span class="ctrl-label">Compare with</span>
+          <span class="seg ref-switch" role="group" aria-label="Reference model"></span>
+        </div>
+      </div>
+      <div class="chart-box" id="hero">
+        <div class="tip" id="tipHero" hidden></div>
+      </div>
+      <div class="hero-stats" id="heroStats" aria-label="Key numbers"></div>
+    </figure>
+  </section>
+
+  <section class="section" id="sec-cka" aria-labelledby="sec-geometry">
+    <div class="sec-copy">
+      <h2 id="sec-geometry"><span class="sec-n">1</span>Checking without a rotation (CKA)</h2>
+      <p class="prose">
+        Trimmed CKA to another family flattens while CKA to own final rises. Functional CKA starts at <strong id="funcInline"></strong> vs. <strong id="ckaInline"></strong>.
+      </p>
+    </div>
+    <figure>
+      <div class="fig-controls">
+        <span class="ctrl-label">Compare with</span>
+        <span class="seg ref-switch" role="group" aria-label="Reference model"></span>
+      </div>
+      <div class="pair-grid" id="gridGeometry">
+        <div class="tip" id="tipGeometry" hidden></div>
+      </div>
+    </figure>
+  </section>
+
+  <section class="section" id="sec-key" aria-labelledby="sec-localization">
+    <div class="sec-copy">
+      <h2 id="sec-localization"><span class="sec-n">2</span>Where the key lives</h2>
+      <p class="prose">The best layer sits in the lower third (median <strong id="depthInline"></strong> depth) and gets stronger over training. Recall on 9.6k facts and key gain over the token embedding rise in the same window.</p>
+    </div>
+    <figure>
+      <div class="fig-head">
+        <div class="fig-tt">
+          <p class="ft" id="heatTitle"></p>
+          <p class="fs">self-swap minus mean-key at each layer and checkpoint; line marks the best layer</p>
+        </div>
+        <div class="fig-controls">
+          <span class="seg" id="segModel" role="group" aria-label="Model selector"></span>
+        </div>
+      </div>
+      <div class="legend" id="legendHeat"></div>
+      <div class="chart-box" id="figHeat">
+        <div class="tip" id="tipHeat" hidden></div>
+      </div>
+    </figure>
+    <figure>
+      <div class="pair-grid" id="gridEmergence">
+        <div class="tip" id="tipEmergence" hidden></div>
+      </div>
+    </figure>
+    <details class="sub-details">
+      <summary><span>Example facts and how a swap works</span><span class="summary-toggle"></span></summary>
+      <div class="detail-body">
+        <div class="data-tbl-wrap">
+          <table class="data-tbl">
+            <thead><tr><th>Relation</th><th>Prompt</th><th>Subject (key token)</th><th>Answer</th></tr></thead>
+            <tbody>
+              <tr><td class="muted">city_in_country</td><td>New York City is part of</td><td>New York <strong>City</strong></td><td>United States</td></tr>
+              <tr><td class="muted">company_ceo</td><td>Alphabet's CEO is</td><td><strong>Alphabet</strong></td><td>Sundar Pichai</td></tr>
+              <tr><td class="muted">country_capital_city</td><td>The capital city of United States is</td><td>United <strong>States</strong></td><td>Washington D.C.</td></tr>
+              <tr><td class="muted">country_currency</td><td>The official currency of United States is the</td><td>United <strong>States</strong></td><td>Dollar</td></tr>
+              <tr><td class="muted">country_language</td><td>People in United States speak</td><td>United <strong>States</strong></td><td>English</td></tr>
+              <tr><td class="muted">food_from_country</td><td>Pizza originates from</td><td><strong>Pizza</strong></td><td>Italy</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Example swap: grab the donor's hidden state at the last token of "Pizza", rotate it into the recipient running on a different subject prompt (like "Sushi originates from"), and check if the recipient outputs "Italy".</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="sec-oneway" aria-labelledby="sec-asymmetry">
+    <div class="sec-copy">
+      <h2 id="sec-asymmetry"><span class="sec-n">3</span>Transfer runs one way</h2>
+      <p class="prose">
+        Small-to-Llama transfer runs <strong class="c-other" id="fwdInline"></strong>, while Llama-to-OLMicro hits <strong class="c-self" id="revInline"></strong>, with the best of 18 richer maps adding <span id="mapsInline"></span>. Averaging over all subject tokens helps OLMicro but not Pythia-410M.
+      </p>
+    </div>
+    <figure>
+      <div class="pair-grid" id="gridAsym">
+        <div class="tip" id="tipAsym" hidden></div>
+      </div>
+    </figure>
+    <details class="sub-details">
+      <summary><span>All 18 mapping variants</span><span class="summary-toggle"></span></summary>
+      <div class="detail-body">
+        <div class="data-tbl-wrap" id="mapsTable"></div>
+        <p>Each cell shows transfer ratio and change vs. the base rotation. Asterisks (*) mark bootstrap-significant changes. Ridge regression helps small-to-Llama most (+0.07 to +0.14) but hurts Llama-to-OLMicro (-0.20). Trimmed shift and learned scale help Llama-to-OLMicro (+0.11 to +0.13) but barely move small-to-Llama.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="sec-timing" aria-labelledby="sec-elbow">
+    <div class="sec-copy">
+      <h2 id="sec-elbow"><span class="sec-n">4</span>What else happens in the same window</h2>
+      <p class="prose" id="timingProse">
+        Pythia's first key appears at <strong class="pyFirst"></strong> tokens. In the same window, Pythia-160M and 410M finish <strong id="pileInline"></strong> of their Pile loss drop (9.5 to <span id="pileAt"></span>), LAMBADA reaches <strong id="lambInline"></strong>, and CKA to Llama climbs from <strong id="ckaE0"></strong> to <strong id="ckaE1"></strong>.
+      </p>
+    </div>
+    <figure>
+      <div class="fig-tt">
+        <p class="ft" id="pileTitle"></p>
+        <p class="fs">Pile training loss; dashed line marks Pythia's first key</p>
+      </div>
+      <div class="chart-box" id="figElbow">
+        <div class="tip" id="tipElbow" hidden></div>
+      </div>
+    </figure>
+    <figure>
+      <div class="pair-grid" id="gridTiming">
+        <div class="tip" id="tipTiming" hidden></div>
+      </div>
+      <figcaption>Pile training loss from EleutherAI's public W&amp;B project (<code>eleutherai/pythia-extra-seeds</code>). LAMBADA is zero-shot accuracy at the evaluated checkpoints, drawn as points only. CKA is outlier-trimmed, best layer pair, with no rotation fitted.</figcaption>
+    </figure>
+  </section>
+
+  <section class="methods-section" id="sec-methods-wrap" aria-labelledby="sec-methods">
+    <details>
+      <summary id="sec-methods">
+        <h2>Methods and caveats</h2>
+        <span class="summary-toggle"></span>
+      </summary>
+      <dl class="methods-grid">
+        <dt>Key and map</dt>
+        <dd>Hidden state at the subject's last token, mapped with a closed-form orthogonal rotation and global scale (following Hazy Research's "Plato's key") across ~9.6k facts at every saved checkpoint.</dd>
+
+        <dt>Transfer ratio</dt>
+        <dd>(transfer accuracy - mean-key) / (recipient self-swap - mean-key). Self-swap patches the recipient's own key. Mean-key patches the average key across subjects. "First key" is the earliest checkpoint with enough recalled facts to measure a key. Thick mean curves cover checkpoints where all three models have data, interpolating on log tokens.</dd>
+
+        <dt>Outlier-trimmed CKA</dt>
+        <dd>Standardized per dimension with the top 3 massive-activation outlier dimensions dropped before computing CKA and mutual-kNN.</dd>
+
+        <dt>Cross-family CKA</dt>
+        <dd>Highest trimmed CKA (and mutual-kNN) across all layer pairs to the reference family. The plateau label marks the first checkpoint within 0.05 of the post-30B median.</dd>
+
+        <dt>Self-CKA and functional CKA</dt>
+        <dd>Trimmed CKA of each model's modal key layer to the same layer at the final checkpoint (<span id="modalNote"></span>). Functional CKA restricts similarity to the answer-predicting subspace (<span id="funcNote"></span>).</dd>
+
+        <dt>Scope and exclusions</dt>
+        <dd>One training seed per model (Pythia-160M, Pythia-410M, OLMicro-275M). Faded = fewer than 100 test facts (points, line segments and heatmap cells). Pythia reference-to-model transfer on the recall-filtered fact set is excluded as invalid.</dd>
+      </dl>
+    </details>
+  </section>
+</article>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+const D = /*DATA*/null;
+const MODELS = D.models;
+const VAR = {"Pythia-160M":"--p160", "Pythia-410M":"--p410", "OLMicro-275M":"--olm"};
+const cv = m => `var(${VAR[m]})`;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const REFS = ["Llama-3.2-1B", "SmolLM2-360M"];
+const SHORT = {"Llama-3.2-1B":"Llama", "SmolLM2-360M":"SmolLM2"};
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let ref = "Llama-3.2-1B";
+let hm = "Pythia-160M";
+
+const fmtT = t => t < 1 ? d3.format(".2~f")(t) + "B" : t < 10 ? d3.format(".1f")(t) + "B" : d3.format(",.0f")(t) + "B";
+const f2 = d3.format(".2f");
+const DASH = "\u2060–\u2060";  // en dash glued with word joiners so ranges never wrap
+const rng = (a, f = fmtT) => { const lo = d3.min(a), hi = d3.max(a); return f(lo) === f(hi) ? f(lo) : `${f(lo)}${DASH}${f(hi)}`; };
+const pctN = v => Math.round(v * 100);
+const rngPct = a => { const lo = pctN(d3.min(a)), hi = pctN(d3.max(a)); return lo === hi ? lo + "%" : `${lo}${DASH}${hi}%`; };
+const sgn = v => (v >= 0 ? "+" : "") + f2(v);
+const last = a => a[a.length - 1];
+const at = (arr, t) => arr.find(d => Math.abs(d.t - t) < 1e-3);
+
+function el(tag, props, ...children){
+  const node = document.createElement(tag);
+  if (props){
+    for (const [k, v] of Object.entries(props)){
+      if (v == null) continue;
+      if (k === "className") node.className = v;
+      else if (k === "style" && typeof v === "object") Object.assign(node.style, v);
+      else node.setAttribute(k, String(v));
+    }
+  }
+  for (const ch of children.flat()){
+    if (ch == null || ch === false) continue;
+    node.appendChild(typeof ch === "string" ? document.createTextNode(ch) : ch);
+  }
+  return node;
+}
+function svgEl(tag, attrs, ...children){
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  if (attrs){
+    for (const [k, v] of Object.entries(attrs)){
+      if (v != null) node.setAttribute(k, String(v));
+    }
+  }
+  for (const ch of children.flat()){
+    if (ch == null || ch === false) continue;
+    node.appendChild(typeof ch === "string" ? document.createTextNode(ch) : ch);
+  }
+  return node;
+}
+function setChildren(node, ...children){
+  node.replaceChildren(...children.flat().filter(ch => ch != null && ch !== false));
+}
+const setText = (id, s) => { const n = document.getElementById(id); if (n) n.textContent = s; };
+
+// ================= Method diagram (Figure 1) =================
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const ease = x => { x = clamp01(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const seg = (t, a, b) => ease((t - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+const MD_LAYOUT = {
+  wide: {W:760, H:252, cw:50, ch:18, gx:10, gy:9, NL:5, KB:1, tokDy:22,
+    donor:{x:40, hy:20, y:56}, rec:{x:550, hy:20, y:56},
+    disc:{cx:380, cy:118, R:72, hy:20, legY:216}, vertical:false},
+  narrow: {W:340, H:584, cw:86, ch:16, gx:12, gy:7, NL:4, KB:1, tokDy:22,
+    donor:{x:40, hy:18, y:46}, rec:{x:40, hy:398, y:428},
+    disc:{cx:176, cy:272, R:64, hy:190, legY:362}, vertical:true}
+};
+const RING = [[-.55, -.42], [.12, -.62], [.52, -.28], [-.62, .08], [-.02, .18], [.42, .14], [-.22, .52]];
+const SUSHI = 3, PIZZA = [.58, -.66];
+const STEPS = [
+  ["Extract", "Grab the donor's hidden state at the subject's last token, about 30% of the way up the layers."],
+  ["Map", () => {
+    const sub = (b, i) => [b, el("sub", null, i)];
+    return ["Rotate and scale it into the recipient's space: ", el("i", null, sub("z", "B"), " = ", sub("μ", "B"), " + s·R(", sub("z", "A"), " − ", sub("μ", "A"), ")"),
+      ". The recipient is the model's own final checkpoint or another family."];
+  }],
+  ["Swap", "Patch it over a different subject's prompt and check whether the answer changes."]
+];
+const STEP_U = [1.45, 3.6, 6.4], STEP_START = [0, 1.6, 3.8], MD_LOOP = 7.6;
+
+function buildMethod(svgNode, L){
+  const S = (tag, attrs, parent) => { const e = svgEl(tag, attrs); (parent || svgNode).appendChild(e); return e; };
+  const T = (x, y, s, attrs, parent) => { const e = S("text", Object.assign({x, y}, attrs || {}), parent); e.textContent = s; return e; };
+  svgNode.setAttribute("viewBox", `0 0 ${L.W} ${L.H}`);
+  svgNode.replaceChildren();
+  const root = S("g");
+  const bw = 3 * L.cw + 2 * L.gx;
+  const colC = (b, c) => b.x + c * (L.cw + L.gx) + L.cw / 2;
+  const rowY = (b, l) => b.y + (L.NL - 1 - l) * (L.ch + L.gy);
+  const block = (b, head, headCls, sub, words, subjCls) => {
+    const xc = b.x + bw / 2;
+    T(xc, b.hy, head, {class:"md-head " + headCls, "text-anchor":"middle"}, root);
+    if (sub) T(xc, b.hy + 16, sub, {class:"md-sub", "text-anchor":"middle"}, root);
+    const cells = {};
+    for (let c = 0; c < 3; c++) for (let l = 0; l < L.NL; l++){
+      const x = b.x + c * (L.cw + L.gx), y = rowY(b, l);
+      S("rect", {x, y, width:L.cw, height:L.ch, rx:5, class:"md-cell"}, root);
+      cells[c + "," + l] = S("rect", {x, y, width:L.cw, height:L.ch, rx:5, class:"md-ov", "fill-opacity":0}, root);
+    }
+    T(b.x - 8, rowY(b, L.KB) + L.ch / 2 + 3.5, "~30%", {class:"md-depth", "text-anchor":"end"}, root);
+    const tokY = rowY(b, 0) + L.ch + L.tokDy;
+    words.forEach((w, c) => T(colC(b, c), tokY, w, {class:"md-tok" + (c === 0 ? " md-subj " + subjCls : ""), "text-anchor":"middle"}, root));
+    return {cells, tokY, xc};
+  };
+  const dB = block(L.donor, "DONOR LLM", "fill-self", "checkpoint t", ["Pizza", "originates", "from"], "fill-self");
+  const rB = block(L.rec, "RECIPIENT LLM", "fill-other", L.vertical ? "own final checkpoint or another family" : "own final ckpt or other family", ["Sushi", "originates", "from"], "fill-other");
+
+  // disc
+  const {cx, cy, R} = L.disc;
+  T(cx, L.disc.hy, "ROTATE + SCALE", {class:"md-head fill-fg", "text-anchor":"middle"}, root);
+  S("circle", {cx, cy, r:R, class:"md-disc"}, root);
+  const axB = S("g", {class:"md-axB"}, root);
+  S("line", {x1:cx - R * .85, x2:cx + R * .85, y1:cy, y2:cy}, axB);
+  S("line", {x1:cx, x2:cx, y1:cy - R * .85, y2:cy + R * .85}, axB);
+  const axR = S("g", {class:"md-axR"}, root);
+  S("line", {x1:-R * .7, x2:R * .7, y1:0, y2:0}, axR);
+  S("line", {x1:0, x2:0, y1:-R * .7, y2:R * .7}, axR);
+  const rings = RING.map(([a, b]) => S("circle", {cx:cx + a * R, cy:cy + b * R, r:5.5, class:"md-ring"}, root));
+  const reds = RING.map(() => S("circle", {r:4.2, class:"md-red"}, root));
+  const pz = S("circle", {r:6.5, class:"md-red"}, root);
+  const sLab = T(cx - R - 8, cy + RING[SUSHI][1] * R + 4, "Sushi", {class:"md-lab fill-other", "text-anchor":"end"}, root);
+  const pLab = T(0, 0, "Pizza", {class:"md-lab fill-self", "font-weight":700}, root);
+  const leg = S("g", {}, root);
+  S("circle", {cx:cx - 62, cy:L.disc.legY - 4, r:4.2, class:"md-red"}, leg);
+  T(cx - 54, L.disc.legY, "donor", {class:"md-leg"}, leg);
+  S("circle", {cx:cx + 8, cy:L.disc.legY - 4, r:4.5, class:"md-ring"}, leg);
+  T(cx + 17, L.disc.legY, "recipient", {class:"md-leg"}, leg);
+
+  // answer under the recipient tokens
+  const AY = rB.tokY + 32, ax = rB.xc - 30;
+  const arrowG = S("g", {}, root);
+  S("path", {d:`M${ax - 26},${AY - 6}H${ax - 8}M${ax - 13},${AY - 11}L${ax - 8},${AY - 6}L${ax - 13},${AY - 1}`, class:"md-arr"}, arrowG);
+  const jap = T(ax, AY, "Japan", {class:"md-ans fill-fg"}, root);
+  const ita = T(ax, AY, "Italy", {class:"md-ans fill-self", opacity:0}, root);
+  const strike = S("line", {x1:ax - 2, x2:ax - 2, y1:AY - 6, y2:AY - 6, class:"md-strike"}, root);
+  const fly = S("circle", {r:6, class:"md-red", opacity:0}, root);
+  let jw = 48; try { jw = jap.getComputedTextLength() || 48; } catch(e){}
+
+  const keyD = dB.cells["0," + L.KB], keyR = rB.cells["0," + L.KB];
+  const cellC = (b, l) => [colC(b, 0), rowY(b, l) + L.ch / 2];
+  const dC = cellC(L.donor, L.KB), rC = cellC(L.rec, L.KB);
+  const bez = (P0, P2, s) => {
+    const P1 = L.vertical ? [Math.min(L.W - 6, Math.max(P0[0], P2[0]) + 150), (P0[1] + P2[1]) / 2]
+                          : [(P0[0] + P2[0]) / 2, Math.min(P0[1], P2[1]) - 70];
+    return [(1-s)*(1-s)*P0[0] + 2*(1-s)*s*P1[0] + s*s*P2[0], (1-s)*(1-s)*P0[1] + 2*(1-s)*s*P1[1] + s*s*P2[1]];
+  };
+  const op = (e, v) => e.setAttribute("opacity", v);
+  return {root, render(u, loopFade){
+    // donor extract
+    for (let l = 0; l < L.NL; l++){
+      const k = l <= L.KB ? seg(u, .2 + .25 * l, .5 + .25 * l) : 0;
+      for (let c = 0; c < 3; c++) dB.cells[c + "," + l].setAttribute("fill-opacity", (c === 0 ? .42 : .17) * k);
+    }
+    const kk = seg(u, .8, 1.1);
+    if (kk > 0) keyD.setAttribute("fill-opacity", lerp(.42, 1, kk));
+    // map
+    const ap = seg(u, 2.0, 2.3), rot = seg(u, 2.5, 3.5);
+    const th = (1 - rot) * -0.75, sc = lerp(.72, 1, rot), off = [(1 - rot) * -.12 * R, (1 - rot) * .1 * R];
+    const tf = ([a, b]) => [cx + off[0] + sc * R * (a * Math.cos(th) - b * Math.sin(th)), cy + off[1] + sc * R * (a * Math.sin(th) + b * Math.cos(th))];
+    reds.forEach((e, i) => { const p = tf(RING[i]); e.setAttribute("cx", p[0]); e.setAttribute("cy", p[1]); op(e, ap); });
+    rings.forEach(e => op(e, ap)); op(sLab, ap);
+    const pp = tf(PIZZA);
+    pz.setAttribute("cx", pp[0]); pz.setAttribute("cy", pp[1]); op(pz, ap);
+    pLab.setAttribute("x", pp[0] + 10); pLab.setAttribute("y", pp[1] + 4); op(pLab, ap);
+    axR.setAttribute("transform", `translate(${cx + off[0]} ${cy + off[1]}) rotate(${th * 180 / Math.PI}) scale(${sc})`);
+    op(axR, ap * (1 - seg(u, 3.5, 3.8))); op(axB, ap);
+    // flying key: donor cell -> disc (map), disc -> recipient cell (swap)
+    let fp = null, fo = 0;
+    if (u >= 1.6 && u < 2.3){ fp = bez(dC, tf(PIZZA), seg(u, 1.65, 2.15)); fo = 1 - seg(u, 2.1, 2.3); }
+    else if (u >= 3.9 && u < 4.7){ fp = bez(pp, rC, seg(u, 3.95, 4.5)); fo = 1 - seg(u, 4.45, 4.6); }
+    if (fp){ fly.setAttribute("cx", fp[0]); fly.setAttribute("cy", fp[1]); }
+    op(fly, fo);
+    keyR.setAttribute("fill-opacity", seg(u, 4.45, 4.7));
+    const sk = seg(u, 4.85, 5.15);
+    strike.setAttribute("x2", ax - 2 + sk * (jw + 4));
+    const out = seg(u, 5.2, 5.5);
+    op(jap, 1 - out); op(strike, 1 - out);
+    op(ita, out); ita.setAttribute("transform", `translate(0 ${8 * (1 - out)})`);
+    root.setAttribute("opacity", loopFade ? seg(u, 0, .25) * (1 - seg(u, MD_LOOP - .4, MD_LOOP)) : 1);
+  }};
+}
+const mdFigs = [buildMethod(document.getElementById("mdWide"), MD_LAYOUT.wide), buildMethod(document.getElementById("mdNarrow"), MD_LAYOUT.narrow)];
+const mdChips = document.getElementById("mdChips"), mdCap = document.getElementById("mdCap"), mdPause = document.getElementById("mdPause");
+const chipBtns = STEPS.map(([name], i) => {
+  const b = el("button", {type:"button", className:"chip", "aria-pressed":"false"}, el("span", {className:"chip-n"}, String(i + 1)), name);
+  b.addEventListener("click", () => { mdPaused = true; mdT = STEP_U[i]; mdSetPauseIcon(); mdShow(mdT, false); });
+  mdChips.appendChild(b);
+  return b;
+});
+let mdStep = -1, mdPaused = REDUCED, mdT = REDUCED ? STEP_U[2] : 0, mdLast = null, mdVisible = true;
+const ICON_PAUSE = '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="1.5" width="3" height="11" rx="1" fill="currentColor"/><rect x="8.5" y="1.5" width="3" height="11" rx="1" fill="currentColor"/></svg>';
+const ICON_PLAY = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 1.8 L12 7 L3.5 12.2 Z" fill="currentColor"/></svg>';
+function mdSetPauseIcon(){
+  mdPause.innerHTML = mdPaused ? ICON_PLAY : ICON_PAUSE;
+  mdPause.setAttribute("aria-label", mdPaused ? "Play animation" : "Pause animation");
+}
+function mdShow(u, loopFade){
+  const st = u < STEP_START[1] ? 0 : u < STEP_START[2] ? 1 : 2;
+  mdFigs.forEach(f => f.render(u, loopFade));
+  if (st !== mdStep){
+    mdStep = st;
+    chipBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(i === st)));
+    const desc = STEPS[st][1];
+    setChildren(mdCap, el("b", null, STEPS[st][0] + ". "), typeof desc === "function" ? desc() : desc);
+  }
+}
+function mdTick(now){
+  if (!mdPaused && mdVisible){
+    if (mdLast != null) mdT = (mdT + (now - mdLast) / 1000) % MD_LOOP;
+    mdLast = now;
+    mdShow(mdT, true);
+  } else mdLast = null;
+  requestAnimationFrame(mdTick);
+}
+mdPause.addEventListener("click", () => {
+  if (mdPaused){
+    mdPaused = false;
+    if (mdT >= STEP_U[2] - 0.01) mdT = 0; else mdT = STEP_START[mdStep];
+  } else mdPaused = true;
+  mdSetPauseIcon();
+});
+mdSetPauseIcon();
+mdShow(mdT, false);
+if (!REDUCED){
+  new IntersectionObserver(es => { mdVisible = es[0].isIntersecting; }).observe(document.getElementById("method"));
+  requestAnimationFrame(mdTick);
+}
+
+// ================= Data prep =================
+function modeLow(arr){
+  const c = d3.rollup(arr, v => v.length, d => d);
+  let best = null, bc = -1;
+  [...c.keys()].sort((a,b) => a - b).forEach(k => { if (c.get(k) > bc){ bc = c.get(k); best = k; } });
+  return best;
+}
+const S = {};
+MODELS.forEach(m => {
+  const rows = D.ss[m], byT = d3.group(rows, r => r[0]);
+  const ts = [...byT.keys()].sort((a,b) => a - b);
+  const key = ts.map(t => {
+    const g = byT.get(t), emb = g.find(r => r[1] === -1);
+    const best = g.filter(r => r[1] >= 0).reduce((a,b) => b[3] > a[3] ? b : a);
+    return {t, layer: best[1], depth: best[2], v: best[3] - emb[3], lo: best[4] - emb[3], hi: best[5] - emb[3], n: best[6]};
+  });
+  const modal = modeLow(key.map(k => k.layer)), first = ts[0];
+  const czl = D.czl[m].filter(r => r[1] === modal);
+  S[m] = {
+    ts, key, modal, first, nL: d3.max(rows, r => r[1]) + 1,
+    recall: D.recall[m].map(r => ({t:r[0], v:r[1]})),
+    ckaSelf: czl.map(r => ({t:r[0], v:r[2], fn:r[3]})),
+    funcSelf: czl.map(r => ({t:r[0], v:r[3]})),
+    self: D.sr[m].filter(r => r[0] >= first - 1e-6 && r[1] !== null).map(r => ({t:r[0], v:r[1], lo:r[2], hi:r[3], n:r[4]}))
+  };
+});
+const trSeries = (rf, m) => ((D.tr[rf] || {})[m] || []).map(r => ({t:r[0], v:r[1], lo:r[2], hi:r[3], n:r[4]}));
+const crSeries = (rf, m) => ((D.cr[rf] || {})[m] || []).map(r => ({t:r[0], v:r[1], mk:r[2]}));
+const FIRSTS = MODELS.map(m => S[m].first);
+const MARK = [d3.min(FIRSTS), d3.max(FIRSTS)];
+
+function interp(arr, t){
+  if (!arr.length || t < arr[0].t * 0.999 || t > last(arr).t * 1.001) return null;
+  for (let i = 0; i < arr.length; i++){
+    if (Math.abs(arr[i].t - t) < 1e-6) return arr[i].v;
+    if (arr[i].t > t){
+      const a = arr[i - 1], b = arr[i];
+      return a.v + Math.log(t / a.t) / Math.log(b.t / a.t) * (b.v - a.v);
+    }
+  }
+  return last(arr).v;
+}
+function meanSeries(per){
+  const lo = d3.max(per, s => s[0].t), hi = d3.min(per, s => last(s).t);
+  if (lo > hi) return [];
+  const grid = [...new Set(per.flatMap(s => s.map(d => d.t)))].filter(t => t >= lo * 0.999 && t <= hi * 1.001).sort((a,b) => a - b);
+  return grid.map(t => ({t, v: d3.mean(per, s => interp(s, t))}));
+}
+function nearest(arr, t){
+  if (!arr.length || t < arr[0].t * 0.85 || t > last(arr).t * 1.15) return null;
+  let b = null, bd = Infinity;
+  arr.forEach(d => {
+    const dd = Math.abs(Math.log10(d.t / t));
+    if (dd < bd){ bd = dd; b = d; }
+  });
+  return b;
+}
+function placeTip(tipEl, containerEl, ev){
+  const box = containerEl.getBoundingClientRect();
+  const tw = tipEl.offsetWidth, th = tipEl.offsetHeight;
+  const px = ev.clientX - box.left, py = ev.clientY - box.top;
+  let left = px + 14;
+  if (left + tw > box.width) left = Math.max(4, px - tw - 14);
+  let top = py - th - 12;
+  if (top < 4) top = Math.min(box.height - th - 4, py + 16);
+  tipEl.style.left = left + "px";
+  tipEl.style.top = Math.max(4, top) + "px";
+}
+
+const funcRange = rng(MODELS.map(m => at(S[m].funcSelf, S[m].first).v), f2);
+const ckaRange = rng(MODELS.map(m => at(S[m].ckaSelf, S[m].first).v), f2);
+setText("funcInline", funcRange);
+setText("ckaInline", ckaRange);
+setText("modalNote", MODELS.map(m => `${m} layer ${S[m].modal} of ${S[m].nL}`).join(", ") + "; ties go to earlier layer");
+setText("funcNote", `${funcRange} at first key vs. ${ckaRange} for robust CKA`);
+const MED_DEPTH = MODELS.map(m => d3.median(S[m].key, k => k.depth));
+setText("depthInline", rngPct(MED_DEPTH).replace(DASH, "% to "));
+
+function setRef(nextRef){
+  ref = nextRef;
+  document.querySelectorAll(".ref-switch button").forEach(btn => {
+    btn.setAttribute("aria-pressed", String(btn.dataset.ref === ref));
+  });
+  drawHeroStats();
+  drawHero();
+  drawPair(GEOMETRY_CFG);
+}
+document.querySelectorAll(".ref-switch").forEach(group => {
+  REFS.forEach(r => {
+    const btn = el("button", {type:"button", title:r, "aria-pressed": String(r === ref)}, SHORT[r]);
+    btn.dataset.ref = r;
+    btn.addEventListener("click", () => setRef(r));
+    group.appendChild(btn);
+  });
+});
+
+function drawHeroStats(){
+  const strip = document.getElementById("heroStats");
+  const sF = MODELS.map(m => S[m].self[0].v);
+  const oF = MODELS.map(m => trSeries(ref, m)[0]?.v).filter(v => v != null);
+  const sL = MODELS.map(m => last(S[m].self).v);
+  const oL = MODELS.map(m => last(trSeries(ref, m))?.v).filter(v => v != null);
+  const order = [...MODELS].sort((a,b) => S[a].first - S[b].first);
+
+  setChildren(document.getElementById("heroTitle"),
+    "Into its own final checkpoint, transfer climbs to ",
+    el("span", {className:"c-self"}, f2(d3.mean(sL))),
+    `; into ${SHORT[ref]} it ends at `,
+    el("span", {className:"c-other"}, f2(d3.mean(oL))));
+
+  const pairVal = (a, b) =>
+    el("span", {className:"hstat-val"},
+      el("span", {className:"c-self"}, f2(d3.mean(a))),
+      el("span", {className:"c-sep"}, "vs"),
+      el("span", {className:"c-other"}, f2(d3.mean(b))));
+
+  strip.replaceChildren(
+    el("div", {className:"hstat"},
+      el("span", {className:"hstat-lab"}, "First key"),
+      el("span", {className:"hstat-val"}, rng(FIRSTS)),
+      el("span", {className:"hstat-det"},
+        order.map(m => el("span", {className:"nw"}, `${m.replace("Pythia-","P-").replace("OLMicro-","OLM-")} ${fmtT(S[m].first)}`)).flatMap((n, i) => i ? [" · ", n] : [n]))),
+    el("div", {className:"hstat"},
+      el("span", {className:"hstat-lab"}, `First key (own vs. ${SHORT[ref]})`),
+      pairVal(sF, oF),
+      el("span", {className:"hstat-det"}, "Mean of 3 models ", el("span", {className:"nw"}, `(${rng(sF, f2)} vs. ${rng(oF, f2)})`))),
+    el("div", {className:"hstat"},
+      el("span", {className:"hstat-lab"}, `Final checkpoint (own vs. ${SHORT[ref]})`),
+      pairVal(sL, oL),
+      el("span", {className:"hstat-det"}, "Mean of 3 models ", el("span", {className:"nw"}, `(${rng(sL, f2)} vs. ${rng(oL, f2)})`)))
+  );
+}
+
+// ================= Shared chart system =================
+const ML = 40, XAX = 36;
+const TICKS_T = [3, 10, 30, 100, 300];
+const tickT = d => d + "B";
+const isWeak = d => d.n !== undefined && d.n < 100;
+const WEAK_OP = 0.3;
+function frame(svg, o){
+  const right = o.W - o.mr, axY = o.axY == null ? o.bot : o.axY;
+  const g = svg.append("g").attr("class","axis");
+  const yt = o.yt || [];
+  if (o.grid !== false){
+    g.selectAll("line.grid").data(yt.filter(v => o.y(v) < o.bot - 2)).join("line").attr("class","grid")
+      .attr("x1", o.ml).attr("x2", right)
+      .attr("y1", d => Math.round(o.y(d)) + 0.5).attr("y2", d => Math.round(o.y(d)) + 0.5)
+      .style("stroke","var(--grid)");
+  }
+  g.selectAll("text.y").data(yt).join("text").attr("class","y")
+    .attr("x", o.ml - 8).attr("y", d => o.y(d)).attr("dy","0.33em").attr("text-anchor","end").text(o.yfmt || (d => d));
+  if (o.base !== false){
+    g.append("line").attr("x1", o.ml).attr("x2", right)
+      .attr("y1", axY + 0.5).attr("y2", axY + 0.5).style("stroke","var(--axis)");
+  }
+  g.selectAll("text.x").data(o.xt || []).join("text").attr("class","x")
+    .attr("x", d => o.x(d)).attr("y", axY + 17).attr("text-anchor","middle").text(o.xfmt || tickT);
+  if (o.xtitle !== false){
+    g.append("text").attr("class","xtitle")
+      .attr("x", (o.ml + right) / 2).attr("y", axY + 33).attr("text-anchor","middle").text(o.xtitle || "training tokens");
+  }
+  if (o.unit) g.append("text").attr("class","unit").attr("x", 0).attr("y", o.unitY).text(o.unit);
+}
+function refLine(svg, x1, x2, yv, label, anchorX){
+  svg.append("line").attr("x1", x1).attr("x2", x2).attr("y1", Math.round(yv) + 0.5).attr("y2", Math.round(yv) + 0.5)
+    .style("stroke","var(--fg)").attr("stroke-width", 1.2).attr("stroke-dasharray","5 4");
+  if (label) svg.append("text").attr("class","reflab").attr("x", anchorX == null ? x1 : anchorX).attr("y", yv - 7).text(label);
+}
+function vRef(svg, xv, y1, y2){
+  svg.append("line").attr("x1", Math.round(xv) + 0.5).attr("x2", Math.round(xv) + 0.5).attr("y1", y1).attr("y2", y2)
+    .style("stroke","var(--fg)").attr("stroke-opacity", 0.75).attr("stroke-width", 1.1).attr("stroke-dasharray","4 4");
+}
+function spread(items, gap, lo, hi){
+  const a = items.slice().sort((p, q) => p.y - q.y);
+  a.forEach((d, i) => { d.ly = Math.max(d.y, lo, i ? a[i - 1].ly + gap : -Infinity); });
+  for (let i = a.length - 1; i >= 0; i--){
+    const lim = i === a.length - 1 ? hi : a[i + 1].ly - gap;
+    if (a[i].ly > lim) a[i].ly = lim;
+  }
+  return a;
+}
+function endLabels(svg, items, x0, lo, hi){
+  spread(items, 15, lo, hi).forEach(d => {
+    svg.append("text").attr("class","dlab").attr("x", x0).attr("y", d.ly).attr("dy","0.33em")
+      .style("fill", d.col).text(d.text);
+  });
+}
+function fadedLine(g, data, x, y, col, width, dots){
+  const line = d3.line().x(d => x(d.t)).y(d => y(d.v));
+  const anyWeak = data.some(isWeak);
+  if (anyWeak){
+    g.append("path").datum(data).attr("d", line)
+      .style("fill","none").style("stroke", col).attr("stroke-width", width).attr("stroke-opacity", WEAK_OP).attr("stroke-linejoin","round");
+  }
+  g.append("path").datum(data).attr("d", anyWeak ? line.defined(d => !isWeak(d)) : line)
+    .style("fill","none").style("stroke", col).attr("stroke-width", width).attr("stroke-linejoin","round").attr("stroke-linecap","round");
+  if (dots){
+    g.append("g").selectAll("circle").data(data).join("circle")
+      .attr("cx", d => x(d.t)).attr("cy", d => y(d.v)).attr("r", 2.2)
+      .style("fill", col).attr("fill-opacity", d => isWeak(d) ? WEAK_OP : 1);
+  }
+}
+
+// ================= Hero =================
+const tipHero = document.getElementById("tipHero");
+let heroClipState = null, heroRaf = null;
+function drawHero(){
+  if (heroRaf){ cancelAnimationFrame(heroRaf); heroRaf = null; }
+  const node = document.getElementById("hero");
+  const W = node.clientWidth, narrow = W < 560;
+  const ml = ML, mr = narrow ? 80 : 128, top = 26, H = narrow ? 260 : 310, bot = H - XAX;
+  const x = d3.scaleLog().domain([2, 680]).range([ml, W - mr]);
+  const y = d3.scaleLinear().domain([0, 1.1]).range([bot, top]);
+
+  d3.select(node).selectAll("svg").remove();
+  const svg = d3.select(node).append("svg").attr("width", W).attr("height", H);
+  svg.append("clipPath").attr("id","hclip")
+    .append("rect").attr("x", ml).attr("y", top - 6).attr("width", W - ml - mr).attr("height", bot - top + 6);
+
+  svg.append("rect").attr("x", x(MARK[0])).attr("width", x(MARK[1]) - x(MARK[0]))
+    .attr("y", top).attr("height", bot - top).style("fill","var(--band)");
+  frame(svg, {x, y, W, ml, mr, top, bot, yt: [0, 0.5, 1], yfmt: d => d ? d.toFixed(1) : "0", xt: TICKS_T});
+  refLine(svg, ml, W - mr, y(1), null);
+  svg.append("text").attr("class","reflab").attr("x", ml + 4).attr("y", y(1) - 7).text("own key");
+  svg.append("text").attr("class","lbl")
+    .attr("x", x(MARK[0]) + 5).attr("y", bot - 8).attr("text-anchor","start")
+    .text(`first key ${rng(FIRSTS)}`);
+
+  const selfPer = MODELS.map(m => S[m].self);
+  const othPer = MODELS.map(m => trSeries(ref, m)).filter(a => a.length);
+  const sM = meanSeries(selfPer);
+  const oM = othPer.length === MODELS.length ? meanSeries(othPer) : [];
+  const g = svg.append("g").attr("clip-path","url(#hclip)");
+
+  if (oM.length){
+    const lo = Math.max(sM[0].t, oM[0].t), hi = Math.min(last(sM).t, last(oM).t);
+    const gapT = sM.map(d => d.t).filter(t => t >= lo && t <= hi);
+    if (gapT.length > 1){
+      const gp = gapT.map(t => ({t, a: interp(sM, t), b: interp(oM, t)}));
+      g.append("path").datum(gp)
+        .attr("d", d3.area().x(d => x(d.t)).y0(d => y(d.b)).y1(d => y(Math.max(d.a, d.b))))
+        .style("fill","var(--self)").attr("fill-opacity", 0.07);
+      const tl = Math.sqrt(Math.max(lo, 30) * hi);
+      const ya = interp(sM, tl), yb = interp(oM, tl);
+      if (!narrow && ya != null && yb != null && (ya - yb) > 0.14 && (y(yb) - y(ya)) > 34){
+        g.append("text").attr("class","ann")
+          .attr("x", x(tl)).attr("y", (y(ya) + y(yb)) / 2).attr("dy","0.33em").attr("text-anchor","middle")
+          .style("fill","var(--self)").style("font-weight", 600)
+          .text("self-refinement");
+      }
+    }
+  }
+
+  const line = d3.line().x(d => x(d.t)).y(d => y(d.v));
+  const drawThin = (arr, col) => {
+    g.append("path").datum(arr).attr("d", line)
+      .style("fill","none").style("stroke", col).attr("stroke-width", 1).attr("stroke-opacity", 0.2);
+  };
+  othPer.forEach(a => drawThin(a, "var(--other)"));
+  selfPer.forEach(a => drawThin(a, "var(--self)"));
+  if (oM.length){
+    g.append("path").datum(oM).attr("d", line)
+      .style("fill","none").style("stroke","var(--other)").attr("stroke-width", 3).attr("stroke-linecap","round").attr("stroke-linejoin","round");
+  }
+  g.append("path").datum(sM).attr("d", line)
+    .style("fill","none").style("stroke","var(--self)").attr("stroke-width", 3).attr("stroke-linecap","round").attr("stroke-linejoin","round");
+
+  const endG = svg.append("g").attr("class","end-labs");
+  const labs = [{y: y(last(sM).v), x: x(last(sM).t), col: "var(--self)", lines: narrow ? ["own final"] : ["into own final", "checkpoint"]}];
+  if (oM.length){
+    labs.push({y: y(last(oM).v), x: x(last(oM).t), col: "var(--other)", lines: narrow ? [SHORT[ref]] : [`into ${ref}`]});
+  }
+  labs.forEach(L => {
+    endG.append("circle").attr("cx", L.x).attr("cy", L.y).attr("r", 4.5).style("fill", L.col);
+    const tx = endG.append("text").attr("class","dlab").attr("x", W - mr + 10).attr("y", L.y)
+      .style("fill", L.col).style("font-size","13px");
+    L.lines.forEach((s, i) => {
+      tx.append("tspan").attr("x", W - mr + 10)
+        .attr("dy", i ? "1.2em" : (L.lines.length > 1 ? "-0.2em" : "0.33em")).text(s);
+    });
+  });
+
+  const heroT = [...new Set([
+    ...MODELS.flatMap(m => S[m].self.map(d => d.t)),
+    ...MODELS.flatMap(m => trSeries(ref, m).map(d => d.t))
+  ])].sort((a,b) => a - b);
+
+  heroClipState = {svg, endG, fullW: W - ml - mr};
+
+  const xh = svg.append("line").attr("y1", top).attr("y2", bot)
+    .style("stroke","var(--faint)").attr("stroke-dasharray","2 3").style("display","none");
+  const hl = svg.append("g");
+
+  svg.append("rect").attr("x", ml).attr("y", top).attr("width", W - ml - mr).attr("height", bot - top)
+    .style("fill","transparent")
+    .on("pointermove pointerdown", ev => {
+      const [mx] = d3.pointer(ev, ev.currentTarget);
+      const t0 = x.invert(mx);
+      const t = heroT.reduce((a, b) => Math.abs(Math.log(b / t0)) < Math.abs(Math.log(a / t0)) ? b : a);
+      const xp = x(t);
+      xh.attr("x1", xp).attr("x2", xp).style("display", null);
+
+      const pts = [];
+      let anyWeak = false;
+      const tbody = el("tbody");
+      MODELS.forEach(m => {
+        const ds = nearest(S[m].self, t);
+        const do_ = nearest(trSeries(ref, m), t);
+        if (ds) pts.push({t: ds.t, v: ds.v, col: "var(--self)"});
+        if (do_) pts.push({t: do_.t, v: do_.v, col: "var(--other)"});
+        const ws = ds && ds.n < 100, wo = do_ && do_.n < 100;
+        if (ws || wo) anyWeak = true;
+        tbody.appendChild(el("tr", null,
+          el("td", null, el("span", {className:"sw", style:{background: cv(m)}}), m),
+          ds ? el("td", {className:"c-self"}, f2(ds.v), ws ? el("span", {className:"dim"}, "*") : null)
+             : el("td", {className:"dim"}, "–"),
+          do_ ? el("td", {className:"c-other"}, f2(do_.v), wo ? el("span", {className:"dim"}, "*") : null)
+              : el("td", {className:"dim"}, "–")
+        ));
+      });
+      hl.selectAll("circle").data(pts).join("circle")
+        .attr("cx", d => x(d.t)).attr("cy", d => y(d.v)).attr("r", 4.5)
+        .style("fill","var(--bg)").style("stroke", d => d.col).attr("stroke-width", 1.8);
+
+      const tbl = el("table", null,
+        el("thead", null, el("tr", null, el("th"), el("th", null, "Own final"), el("th", null, SHORT[ref]))),
+        tbody
+      );
+      setChildren(tipHero,
+        el("div", {className:"tip-hd"}, `${fmtT(t)} tokens`),
+        tbl,
+        anyWeak ? el("div", {className:"tip-foot"}, "* fewer than 100 test facts") : null
+      );
+      tipHero.hidden = false;
+      placeTip(tipHero, node, ev);
+    })
+    .on("pointerleave", () => {
+      xh.style("display","none");
+      hl.selectAll("*").remove();
+      tipHero.hidden = true;
+    });
+}
+function playHeroAnim(){
+  if (!heroClipState) return;
+  if (heroRaf){ cancelAnimationFrame(heroRaf); heroRaf = null; }
+  const {svg, endG, fullW} = heroClipState;
+  const clipRect = svg.select("#hclip rect");
+  const dur = 1900, t0 = performance.now();
+  endG.style("opacity", 0);
+  function step(now){
+    const p = Math.min(1, (now - t0) / dur);
+    const eased = 1 - Math.pow(1 - p, 2.2);
+    clipRect.attr("width", Math.max(2, fullW * eased));
+    if (p > 0.82) endG.style("opacity", Math.min(1, (p - 0.82) / 0.18));
+    if (p < 1) heroRaf = requestAnimationFrame(step);
+    else { endG.style("opacity", 1); heroRaf = null; }
+  }
+  heroRaf = requestAnimationFrame(step);
+}
+
+// ================= Synchronized 2-panel figures =================
+const EMERGENCE_CFG = {
+  gridId: "gridEmergence",
+  tipId: "tipEmergence",
+  panels: [
+    {
+      id: "A", letter: "a",
+      title: () => `Recall reaches ${rng(MODELS.map(m => last(S[m].recall).v), d3.format(".1f"))}% by the final checkpoint`,
+      sub: "exact-match recall on ~9.6k facts",
+      col: "Recall",
+      get: m => S[m].recall.filter(d => d.t >= 1),
+      fmt: v => d3.format(".1f")(v) + "%",
+      tick: v => v + "%",
+      dom: () => [0, Math.ceil(d3.max(MODELS, m => d3.max(S[m].recall, d => d.v)) / 5) * 5],
+      nt: 3
+    },
+    {
+      id: "B", letter: "b",
+      title: () => `Key strength over the embedding ends at ${rng(MODELS.map(m => last(S[m].key).v), sgn).replace(DASH, " to ")}`,
+      sub: "best-layer self-swap minus mean-key, above the embedding baseline",
+      col: "Key Δ",
+      get: m => S[m].key,
+      fmt: sgn,
+      tick: v => d3.format(".1f")(v),
+      zero: 0,
+      dom: () => [
+        Math.min(-0.05, d3.min(MODELS, m => d3.min(S[m].key, d => d.v))),
+        Math.max(0.42, d3.max(MODELS, m => d3.max(S[m].key, d => d.v)))
+      ],
+      tv: [0, 0.2, 0.4]
+    }
+  ]
+};
+const plateauStats = p => MODELS.map(m => {
+  const a = p.get(m);
+  const lvl = d3.median(a.filter(d => d.t >= 30), d => d.v);
+  const d = a.find(d => d.v >= lvl - 0.05);
+  return {t: d ? d.t : null, lvl};
+}).filter(o => o.t);
+const risingStats = p => MODELS.map(m => {
+  const a = p.get(m);
+  const v30 = interp(a, 30), pen = a[a.length - 2];
+  return pen.v - v30;
+});
+const GEOMETRY_CFG = {
+  gridId: "gridGeometry",
+  tipId: "tipGeometry",
+  panels: [
+    {
+      id: "C", letter: "a",
+      title: function(){ const st = plateauStats(this); return `CKA to ${SHORT[ref]} levels off at ${rng(st.map(o => o.lvl), f2)}`; },
+      sub: function(){ const st = plateauStats(this); return `best layer pair to ${ref}, flat from ${rng(st.map(o => o.t))}; mutual-kNN in tooltip`; },
+      col: () => `CKA→${SHORT[ref]}`,
+      extraCol: "mkNN",
+      extraVal: d => d.mk != null ? f2(d.mk) : "–",
+      get: m => crSeries(ref, m),
+      fmt: v => f2(v),
+      tick: v => d3.format(".1f")(v),
+      dom: () => [0, 1],
+      tv: [0, 0.5, 1]
+    },
+    {
+      id: "D", letter: "b",
+      title: function(){ return `CKA to own final still rises +${rng(risingStats(this), f2)} after 30B`; },
+      sub: "key layer vs. its final-checkpoint state; functional CKA in tooltip",
+      col: "CKA→self",
+      extraCol: "Func.",
+      extraVal: d => d.fn != null ? f2(d.fn) : "–",
+      get: m => S[m].ckaSelf,
+      fmt: v => f2(v),
+      tick: v => d3.format(".1f")(v),
+      dom: () => [0, 1],
+      tv: [0, 0.5, 1]
+    }
+  ]
+};
+
+const val = (f, ctx) => typeof f === "function" ? f.call(ctx) : f;
+const allT = [...new Set(MODELS.flatMap(m => [
+  ...S[m].recall.map(d => d.t),
+  ...S[m].ckaSelf.map(d => d.t)
+]))].filter(t => t >= 1).sort((a,b) => a - b);
+
+function initPair(cfg){
+  const grid = document.getElementById(cfg.gridId);
+  cfg.panels.forEach(p => {
+    const cell = el("div", {className:"panel", id:"panel" + p.id},
+      el("div", {className:"fig-tt"}, el("p", {className:"ft"}), el("p", {className:"fs"})),
+      el("div", {className:"chart-box"})
+    );
+    grid.appendChild(cell);
+  });
+}
+initPair(EMERGENCE_CFG);
+initPair(GEOMETRY_CFG);
+
+function drawPair(cfg){
+  const gridNode = document.getElementById(cfg.gridId);
+  const tipNode = document.getElementById(cfg.tipId);
+  cfg.panels.forEach(p => {
+    const cell = document.getElementById("panel" + p.id);
+    setChildren(cell.querySelector(".ft"), el("span", {className:"fl"}, p.letter), val(p.title, p));
+    cell.querySelector(".fs").textContent = val(p.sub, p);
+    const cont = cell.querySelector(".chart-box");
+    const W = cont.clientWidth;
+    const ml = ML, mr = 106, top = 10, H = W < 400 ? 200 : 220, bot = H - XAX;
+    const x = d3.scaleLog().domain([1, 700]).range([ml, W - mr]);
+    const y = d3.scaleLinear().domain(p.dom()).range([bot, top]);
+    if (!p.tv) y.nice(p.nt);
+    const tv = p.tv || y.ticks(p.nt);
+
+    d3.select(cont).selectAll("svg").remove();
+    const svg = d3.select(cont).append("svg").attr("width", W).attr("height", H);
+    const cid = "pclip" + p.id;
+    svg.append("clipPath").attr("id", cid)
+      .append("rect").attr("x", ml).attr("y", top - 4).attr("width", W - ml - mr).attr("height", bot - top + 8);
+
+    svg.append("rect").attr("x", x(MARK[0])).attr("width", x(MARK[1]) - x(MARK[0]))
+      .attr("y", top).attr("height", bot - top).style("fill","var(--band)");
+    frame(svg, {x, y, W, ml, mr, top, bot, yt: tv, yfmt: p.tick, xt: W < 330 ? [10, 100] : TICKS_T, base: p.zero === undefined});
+    if (p.zero !== undefined){
+      svg.append("line").attr("x1", ml).attr("x2", W - mr).attr("y1", Math.round(y(0)) + 0.5).attr("y2", Math.round(y(0)) + 0.5)
+        .style("stroke","var(--axis)");
+    }
+
+    const g = svg.append("g").attr("clip-path", `url(#${cid})`);
+    const ends = [];
+    MODELS.forEach(m => {
+      const data = p.get(m);
+      if (!data.length) return;
+      fadedLine(g, data, x, y, cv(m), 2, true);
+      ends.push({y: y(last(data).v), text: m, col: cv(m)});
+    });
+    endLabels(svg, ends, W - mr + 8, top + 2, bot - 2);
+
+    svg.append("line").attr("class","xh").attr("y1", top - 2).attr("y2", bot)
+      .style("stroke","var(--faint)").attr("stroke-dasharray","2 3").style("display","none");
+    svg.append("g").attr("class","hl");
+    svg.append("rect").attr("x", ml).attr("y", top).attr("width", W - ml - mr).attr("height", bot - top)
+      .style("fill","transparent")
+      .on("pointermove pointerdown", ev => hoverPair(ev, p, cfg, gridNode, tipNode))
+      .on("pointerleave", () => clearPair(cfg, tipNode));
+
+    p._x = x; p._y = y; p._svg = svg;
+  });
+}
+
+function hoverPair(ev, src, cfg, gridNode, tipNode){
+  const [mx] = d3.pointer(ev, ev.currentTarget);
+  const t0 = src._x.invert(mx);
+  const t = allT.reduce((a, b) => Math.abs(Math.log(b / t0)) < Math.abs(Math.log(a / t0)) ? b : a);
+  cfg.panels.forEach(p => {
+    const xp = p._x(t);
+    p._svg.select(".xh").attr("x1", xp).attr("x2", xp).style("display", null);
+    const pts = MODELS.map(m => ({m, d: nearest(p.get(m), t)})).filter(o => o.d);
+    p._svg.select(".hl").selectAll("circle").data(pts).join("circle")
+      .attr("cx", o => p._x(o.d.t)).attr("cy", o => p._y(o.d.v)).attr("r", 4.5)
+      .style("fill","var(--bg)").style("stroke", o => cv(o.m)).attr("stroke-width", 1.8);
+  });
+
+  let anyWeak = false;
+  const headRow = el("tr", null, el("th"));
+  cfg.panels.forEach(p => {
+    headRow.appendChild(el("th", null, val(p.col, p)));
+    if (p.extraCol) headRow.appendChild(el("th", null, p.extraCol));
+  });
+  const tbody = el("tbody");
+  MODELS.forEach(m => {
+    const tr = el("tr", null, el("td", null, el("span", {className:"sw", style:{background: cv(m)}}), m));
+    cfg.panels.forEach(p => {
+      const d = nearest(p.get(m), t);
+      if (!d){
+        tr.appendChild(el("td", {className:"dim"}, "–"));
+        if (p.extraCol) tr.appendChild(el("td", {className:"dim"}, "–"));
+      } else {
+        const w = d.n !== undefined && d.n < 100;
+        if (w) anyWeak = true;
+        tr.appendChild(el("td", null, p.fmt(d.v), w ? el("span", {className:"dim"}, "*") : null));
+        if (p.extraCol) tr.appendChild(el("td", {className:"dim"}, p.extraVal(d)));
+      }
+    });
+    tbody.appendChild(tr);
+  });
+
+  setChildren(tipNode,
+    el("div", {className:"tip-hd"}, `${fmtT(t)} tokens`),
+    el("table", null, el("thead", null, headRow), tbody),
+    anyWeak ? el("div", {className:"tip-foot"}, "* fewer than 100 test facts") : null
+  );
+  tipNode.hidden = false;
+  placeTip(tipNode, gridNode, ev);
+}
+
+function clearPair(cfg, tipNode){
+  cfg.panels.forEach(p => {
+    p._svg.select(".xh").style("display","none");
+    p._svg.select(".hl").selectAll("*").remove();
+  });
+  tipNode.hidden = true;
+}
+
+// ================= Heatmap =================
+const segModel = document.getElementById("segModel");
+MODELS.forEach(m => {
+  const btn = el("button", {type:"button", "aria-pressed": String(m === hm)}, m);
+  btn.dataset.model = m;
+  btn.addEventListener("click", () => {
+    hm = m;
+    segModel.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.model === hm)));
+    drawHeat();
+  });
+  segModel.appendChild(btn);
+});
+setText("heatTitle", `The best layer sits at a median ${rngPct(MED_DEPTH)} depth`);
+
+const VMAX = 0.45;
+function colorScale(){
+  return d3.scaleLinear()
+    .domain([0, VMAX / 2, VMAX])
+    .range([css("--heat0"), css("--heat1"), css("--heat2")])
+    .interpolate(d3.interpolateLab)
+    .clamp(true);
+}
+function drawHeatLegend(){
+  const leg = document.getElementById("legendHeat");
+  const c = colorScale(), RW = 96;
+  const stops = d3.range(0, 1.0001, 0.1).map(s => svgEl("stop", {offset: s, "stop-color": c(s * VMAX)}));
+  const rampSvg = svgEl("svg", {width:RW, height:24},
+    svgEl("defs", null, svgEl("linearGradient", {id:"lgHeat"}, ...stops)),
+    svgEl("rect", {x:0, y:1, width:RW, height:8, rx:4, fill:"url(#lgHeat)"}),
+    ...[0, 0.2, 0.4].map(v =>
+      svgEl("text", {class:"lbl", x: v / VMAX * RW, y:22, "text-anchor": v === 0 ? "start" : "middle"},
+        v === 0 ? "≤0" : v.toFixed(1)))
+  );
+  const lineSw = svgEl("svg", {width:18, height:10},
+    svgEl("line", {x1:0, x2:18, y1:5, y2:5, stroke:"var(--fg)", "stroke-width":1.6}));
+  leg.replaceChildren(
+    el("span", {className:"it"}, rampSvg, "self-swap − mean-key"),
+    el("span", {className:"it"}, lineSw, "best layer")
+  );
+}
+
+const tipHeat = document.getElementById("tipHeat");
+function drawHeat(){
+  drawHeatLegend();
+  const node = document.getElementById("figHeat");
+  const W = node.clientWidth, narrow = W < 560;
+  const ml = ML, mr = 8, top = 32, ph = narrow ? 178 : 218, embH = 12, gap = 6;
+  const bot = top + ph, embTop = bot + gap, axY = embTop + embH, H = axY + XAX;
+  const x = d3.scaleLog().domain([2, 700]).range([ml, W - mr]);
+  const y = d3.scaleLinear().domain([0, 1]).range([bot, top]);
+  const c = colorScale();
+
+  d3.select(node).selectAll("svg").remove();
+  const svg = d3.select(node).append("svg").attr("width", W).attr("height", H);
+  const s = S[hm], rows = D.ss[hm], ts = s.ts, L = s.nL;
+  const edges = ts.map((t, i) => [
+    i > 0 ? Math.sqrt(ts[i - 1] * t) : t / Math.sqrt((ts[1] || t * 1.5) / t),
+    i < ts.length - 1 ? Math.sqrt(t * ts[i + 1]) : t * Math.sqrt(t / (ts[i - 1] || t / 1.5))
+  ]);
+  const idx = new Map(ts.map((t, i) => [t, i]));
+  const bestBy = new Map(s.key.map(k => [k.t, k.layer]));
+  const cell = r => {
+    const [l, rr] = edges[idx.get(r[0])];
+    const x0 = x(Math.max(l, 2)), x1 = x(Math.min(rr, 700));
+    if (r[1] === -1) return {x: x0, w: x1 - x0, y: embTop, h: embH};
+    const y0 = y(r[2]), y1 = y(r[2] - 1 / L);
+    return {x: x0, w: x1 - x0, y: y0, h: y1 - y0};
+  };
+
+  const gCells = svg.append("g");
+  gCells.selectAll("rect.c").data(rows).join("rect").attr("class","c").each(function(r){
+    const b = cell(r);
+    d3.select(this).attr("x", b.x).attr("y", b.y).attr("width", Math.max(0, b.w)).attr("height", b.h)
+      .style("fill", c(r[3])).attr("fill-opacity", r[6] < 100 ? WEAK_OP : 1)
+      .style("stroke","var(--bg)").attr("stroke-width", 1);
+  });
+
+  const bestPts = s.key.map(k => {
+    const r = rows.find(r => r[0] === k.t && r[1] === k.layer);
+    if (!r) return null;
+    const b = cell(r);
+    return [b.x + b.w / 2, b.y + b.h / 2];
+  }).filter(Boolean);
+  const gOver = svg.append("g").style("pointer-events","none");
+  const bl = d3.line().curve(d3.curveStep);
+  gOver.append("path").attr("d", bl(bestPts)).style("fill","none").style("stroke","var(--bg)")
+    .attr("stroke-width", 3.5).attr("stroke-opacity", 0.7).attr("stroke-linejoin","round");
+  gOver.append("path").attr("d", bl(bestPts)).style("fill","none").style("stroke","var(--fg)")
+    .attr("stroke-width", 1.6).attr("stroke-linejoin","round").attr("stroke-linecap","round");
+
+  frame(svg, {x, y, W, ml, mr, top, bot, axY, yt: [0.5, 1], yfmt: d => d * 100 + "%",
+    xt: TICKS_T, grid: false, base: false, unit: "depth", unitY: 12});
+  svg.select(".axis").append("text").attr("x", ml - 8).attr("y", embTop + embH / 2).attr("dy","0.33em").attr("text-anchor","end").text("emb");
+
+  if (s.first > 3 && (x(edges[0][0]) - x(2)) > 96){
+    svg.append("text").attr("class","empty").attr("y", (top + bot) / 2).attr("text-anchor","middle")
+      .selectAll("tspan").data(["no key", `before ${fmtT(s.first)}`]).join("tspan")
+      .attr("x", (x(2) + x(edges[0][0])) / 2).attr("dy", (d, i) => i ? "1.25em" : "-0.6em").text(d => d);
+  }
+
+  gCells.selectAll("rect.c")
+    .on("pointermove pointerdown", function(ev, r){
+      d3.select(this).style("stroke","var(--fg)").attr("stroke-width", 1.4).raise();
+      const name = r[1] === -1 ? "Token embedding" : `Layer ${r[1]} of ${L} (${Math.round(r[2] * 100)}% depth)`;
+      const isBest = bestBy.get(r[0]) === r[1];
+      setChildren(tipHeat,
+        el("div", {className:"tip-hd"}, `${hm} · ${fmtT(r[0])} tokens`),
+        el("div", {className:"tip-line"}, name),
+        el("div", {className:"tip-line"}, "Self-swap − mean-key ", el("strong", null, f2(r[3])),
+          " ", el("span", {className:"dim"}, `[${f2(r[4])}, ${f2(r[5])}]`)),
+        el("div", {className: r[6] < 100 ? "tip-line" : "tip-line dim"},
+          `${r[6]} test facts${r[6] < 100 ? " (under 100)" : ""}`),
+        isBest ? el("div", {className:"tip-foot"}, "Best layer at this checkpoint") : null
+      );
+      tipHeat.hidden = false;
+      placeTip(tipHeat, node, ev);
+    })
+    .on("pointerleave", function(){
+      d3.select(this).style("stroke","var(--bg)").attr("stroke-width", 1);
+      tipHeat.hidden = true;
+    });
+}
+
+// ================= One-way transfer, maps & subject averaging =================
+const tipAsym = document.getElementById("tipAsym");
+const dirCol = label => label.startsWith("Llama") ? "var(--self)" : "var(--other)";
+const PAIRS = (D.maps ? D.maps.pairs : []).map(p => {
+  const src = p.allv || p.best;
+  let bestKey = null, bestV = -Infinity;
+  for (const [k, v] of Object.entries(src)){
+    const r = typeof v === "object" ? v.r : v;
+    if (r > bestV){ bestV = r; bestKey = k; }
+  }
+  const bestName = (D.maps.vlabel && D.maps.vlabel[bestKey]) || bestKey;
+  return {...p, bestV, bestName};
+});
+const FWD = PAIRS.filter(p => p.kind === "small→big"), REV = PAIRS.filter(p => p.kind === "big→small");
+const G_ROWS = (D.geom || []).filter(g => !g.label.includes("step 4000"));
+if (PAIRS.length){
+  const pr = a => { const lo = pctN(d3.min(a)), hi = pctN(d3.max(a)); return lo === hi ? lo + "%" : `${lo}% to ${hi}%`; };
+  setText("fwdInline", pr(FWD.map(p => p.base.r)));
+  setText("revInline", "~" + pr(REV.map(p => p.base.r)));
+  const gains = PAIRS.map(p => p.bestV - p.base.r);
+  setText("mapsInline", `${sgn(d3.min(gains))} to ${sgn(d3.max(gains))}`);
+}
+function rowTip(ev, grid, nodes){
+  setChildren(tipAsym, ...nodes);
+  tipAsym.hidden = false;
+  placeTip(tipAsym, grid, ev);
+}
+function drawBars(cont, rows, xMax, grid){
+  const W = cont.clientWidth;
+  const rowH = 46, ml = 6, mr = 56, top = 26;
+  const bot = top + rows.length * rowH, H = bot + XAX;
+  const x = d3.scaleLinear().domain([0, xMax]).range([ml, W - mr]);
+  const svg = d3.select(cont).append("svg").attr("width", W).attr("height", H);
+  frame(svg, {x, W, ml, mr, top, bot, yt: [], xt: [0, 0.5, 1], xfmt: d => d ? d.toFixed(1) : "0", xtitle: "transfer ratio"});
+  vRef(svg, x(1), top - 14, bot);
+  svg.append("text").attr("class","reflab").attr("x", x(1) - 6).attr("y", top - 16).attr("text-anchor","end").text("own key");
+  rows.forEach((r, i) => {
+    const y0 = top + i * rowH, cy = y0 + 31;
+    const g = svg.append("g");
+    g.append("text").attr("class","rowlab").attr("x", ml).attr("y", y0 + 12).attr("dy","0.33em").text(r.label);
+    g.append("line").attr("x1", x(0)).attr("x2", x(r.v)).attr("y1", cy).attr("y2", cy)
+      .style("stroke", r.col).attr("stroke-width", 5).attr("stroke-opacity", 0.28).attr("stroke-linecap","round");
+    g.append("circle").attr("cx", x(r.v)).attr("cy", cy).attr("r", 5.5).style("fill", r.col);
+    g.append("text").attr("class","vlab").attr("x", x(r.v) + 11).attr("y", cy).attr("dy","0.35em")
+      .style("fill", r.col).style("font-weight", 700).style("font-size","15px").text(f2(r.v));
+    g.append("rect").attr("x", 0).attr("y", y0).attr("width", W).attr("height", rowH).style("fill","transparent")
+      .on("pointermove pointerdown", ev => rowTip(ev, grid, r.tip()))
+      .on("pointerleave", () => { tipAsym.hidden = true; });
+  });
+}
+function drawDumbbell(cont, rows, xMax, grid){
+  const W = cont.clientWidth;
+  const rowH = 46, ml = 6, mr = 56, top = 26;
+  const bot = top + rows.length * rowH, H = bot + XAX;
+  const x = d3.scaleLinear().domain([0, xMax]).range([ml, W - mr]);
+  const svg = d3.select(cont).append("svg").attr("width", W).attr("height", H);
+  frame(svg, {x, W, ml, mr, top, bot, yt: [], xt: [0, 0.5, 1], xfmt: d => d ? d.toFixed(1) : "0", xtitle: "transfer ratio"});
+  vRef(svg, x(1), top - 14, bot);
+  svg.append("text").attr("class","reflab").attr("x", x(1) - 6).attr("y", top - 16).attr("text-anchor","end").text("own last-token key");
+  rows.forEach((r, i) => {
+    const y0 = top + i * rowH, cy = y0 + 31;
+    const g = svg.append("g");
+    g.append("text").attr("class","rowlab").attr("x", ml).attr("y", y0 + 12).attr("dy","0.33em").text(r.label);
+    const lo = Math.min(r.a, r.b), hi = Math.max(r.a, r.b);
+    g.append("line").attr("x1", x(lo)).attr("x2", x(hi)).attr("y1", cy).attr("y2", cy)
+      .style("stroke", r.col).attr("stroke-width", 2).attr("stroke-opacity", 0.45);
+    g.append("circle").attr("cx", x(r.a)).attr("cy", cy).attr("r", 4.5)
+      .style("fill","var(--bg)").style("stroke", r.col).attr("stroke-width", 1.8);
+    g.append("circle").attr("cx", x(r.b)).attr("cy", cy).attr("r", 5.5).style("fill", r.col);
+    const t = g.append("text").attr("class","vlab").attr("x", x(hi) + 11).attr("y", cy).attr("dy","0.35em");
+    t.append("tspan").style("fill", r.col).style("font-weight", 700).style("font-size","15px").text(sgn(r.b - r.a));
+    g.append("rect").attr("x", 0).attr("y", y0).attr("width", W).attr("height", rowH).style("fill","transparent")
+      .on("pointermove pointerdown", ev => rowTip(ev, grid, r.tip()))
+      .on("pointerleave", () => { tipAsym.hidden = true; });
+  });
+}
+function drawAsym(){
+  const grid = document.getElementById("gridAsym");
+  if (!D.maps || !D.geom) return;
+  [...grid.children].forEach(ch => { if (ch !== tipAsym) ch.remove(); });
+  const head = (letter, title, sub) => el("div", {className:"fig-tt"},
+    el("p", {className:"ft"}, el("span", {className:"fl"}, letter), title), el("p", {className:"fs"}, sub));
+
+  const xMax = Math.max(1.2, d3.max([...PAIRS.map(p => p.base.r), ...G_ROWS.map(g => Math.max(g.last.r, g.whole.r))]) + 0.1);
+  const olm = G_ROWS.filter(g => g.label.includes("OLMicro")), p410 = G_ROWS.filter(g => g.label.includes("Pythia-410M"));
+  const dl = g => g.whole.r - g.last.r;
+  const pA = el("div", {className:"panel"},
+    head("a", [
+      "Small → Llama: ", el("span", {className:"c-other"}, rng(FWD.map(p => p.base.r), f2)),
+      "; Llama → OLMicro: ", el("span", {className:"c-self"}, rng(REV.map(p => p.base.r), f2))
+    ], "base rotation; 1.0 = the recipient's own key; best of 18 maps in tooltip"),
+    el("div", {className:"chart-box"}));
+  const pB = el("div", {className:"panel"},
+    head("b", `Averaging all subject tokens helps OLMicro (${rng(olm.map(dl), sgn).replace(DASH, " to ")}), not Pythia-410M (${rng(p410.map(dl), sgn)})`,
+      "open = last-token key, filled = average over all subject tokens"),
+    el("div", {className:"chart-box"}));
+  grid.appendChild(pA);
+  grid.appendChild(pB);
+
+  drawBars(pA.querySelector(".chart-box"), [...FWD, ...REV].map(p => ({
+    label: p.label, v: p.base.r, col: dirCol(p.label),
+    tip: () => [
+      el("div", {className:"tip-hd"}, `${p.label} (${p.kind})`),
+      el("div", {className:"tip-line"}, "Base rotation: ", el("strong", null, f2(p.base.r)), " ", el("span", {className:"dim"}, `[${f2(p.base.lo)}, ${f2(p.base.hi)}]`)),
+      el("div", {className:"tip-line"}, "Best of 18: ", el("strong", null, f2(p.bestV)), ` (${sgn(p.bestV - p.base.r)})`),
+      el("div", {className:"tip-line dim"}, `${p.bestName} · n=${p.base.n} test facts`)
+    ]
+  })), xMax, grid);
+
+  drawDumbbell(pB.querySelector(".chart-box"), G_ROWS.map(g => ({
+    label: g.label, a: g.last.r, b: g.whole.r, col: dirCol(g.label),
+    tip: () => [
+      el("div", {className:"tip-hd"}, g.label),
+      el("div", {className:"tip-line"}, "Last-token key: ", el("strong", null, f2(g.last.r)), " ", el("span", {className:"dim"}, `[${f2(g.last.lo)}, ${f2(g.last.hi)}]`)),
+      el("div", {className:"tip-line"}, "Whole-subject avg: ", el("strong", null, f2(g.whole.r)), " ", el("span", {className:"dim"}, `[${f2(g.whole.lo)}, ${f2(g.whole.hi)}]`)),
+      el("div", {className:"tip-line dim"}, `Change: ${sgn(dl(g))}`)
+    ]
+  })), xMax, grid);
+}
+
+// ================= Timing: Pile loss, LAMBADA, early CKA =================
+const PILE_LOSS = {"Pythia-160M":[[0.0524,9.6873],[0.1049,9.0853],[0.2097,7.7495],[0.4194,6.3879],[0.8389,5.2528],[1.468,4.1877],[2.0972,3.609],[3.1457,3.2449],[4.1943,3.0462],[6.2915,2.867],[8.3886,2.7894],[12.5829,2.6968],[16.7772,2.6454],[25.1658,2.5961],[33.5544,2.5698],[52.4288,2.5439],[83.8861,2.5078],[146.8006,2.4966],[209.7152,2.4576],[299.683,2.4487]],"Pythia-410M":[[0.0524,9.4659],[0.1049,8.9022],[0.2097,7.9547],[0.4194,6.6331],[0.8389,5.5889],[1.468,4.5297],[2.0972,3.679],[3.1457,3.2059],[4.1943,2.9707],[6.2915,2.7575],[8.3886,2.6499],[12.5829,2.5353],[16.7772,2.4793],[25.1658,2.4029],[33.5544,2.3749],[125.8291,2.248],[157.2864,2.2315],[186.6465,2.2088],[209.7152,2.1924],[251.6582,2.1891],[299.683,2.175]]};
+// LAMBADA (OpenAI) zero-shot accuracy per Pythia checkpoint; tokens = step x 2,097,152.
+const LAMBADA = {"Pythia-160M":[[0.0021,0.0],[0.0042,0.0],[0.0084,0.0],[0.0168,0.0],[0.0336,0.0],[0.0671,0.0],[0.1342,0.0],[0.2684,0.0],[0.5369,0.0],[1.0737,0.0],[2.0972,0.0646],[6.2915,0.2276],[27.263,0.2998],[48.2345,0.3394],[69.206,0.3315],[90.1775,0.3511],[111.1491,0.345],[132.1206,0.3992],[153.0921,0.3736],[174.0636,0.3718],[195.0351,0.3679],[216.0067,0.3666],[236.9782,0.3466],[257.9497,0.3311],[278.9212,0.3134],[299.8927,0.3284]],"Pythia-410M":[[0.0021,0.0],[0.0042,0.0],[0.0084,0.0],[0.0168,0.0],[0.0336,0.0],[0.0671,0.0],[0.1342,0.0],[0.2684,0.0],[0.5369,0.0],[1.0737,0.0],[2.0972,0.0382],[6.2915,0.263],[27.263,0.4161],[48.2345,0.4324],[69.206,0.4415],[90.1775,0.4624],[111.1491,0.4566],[132.1206,0.483],[153.0921,0.4774],[174.0636,0.5098],[195.0351,0.5005],[216.0067,0.4976],[236.9782,0.5131],[257.9497,0.5121],[278.9212,0.5224],[299.8927,0.5162]]};
+const PY = ["Pythia-160M", "Pythia-410M"];
+const PY_FIRST = d3.max(PY, m => S[m].first);
+const ptAt = (arr, t) => arr.find(d => Math.abs(d[0] - t) < 0.01);
+const PILE_FRAC = PY.map(m => { const a = PILE_LOSS[m], v = ptAt(a, PY_FIRST)[1]; return (a[0][1] - v) / (a[0][1] - last(a)[1]); });
+const LAMB_T = d3.max(LAMBADA[PY[0]].filter(d => d[0] <= PY_FIRST + 1e-6), d => d[0]);
+const LAMB_V = PY.map(m => ptAt(LAMBADA[m], LAMB_T)[1]);
+const CKA_EARLY = m => (D.cr["Llama-3.2-1B"][m] || []).map(r => [r[0], r[1]]);
+const CKA_T0 = d3.min(PY, m => CKA_EARLY(m)[0][0]);
+const CKA_V0 = PY.map(m => ptAt(CKA_EARLY(m), CKA_T0)[1]), CKA_V1 = PY.map(m => ptAt(CKA_EARLY(m), PY_FIRST)[1]);
+document.querySelectorAll(".pyFirst").forEach(n => n.textContent = fmtT(PY_FIRST));
+setText("pileInline", rngPct(PILE_FRAC).replace(DASH, "% to "));
+setText("pileAt", rng(PY.map(m => ptAt(PILE_LOSS[m], PY_FIRST)[1]), f2).replace(DASH, "-"));
+setText("lambInline", `${rngPct(LAMB_V)} by ${fmtT(LAMB_T)}`);
+setText("ckaE0", `${rng(CKA_V0, f2)} at ${fmtT(CKA_T0)}`);
+setText("ckaE1", `${rng(CKA_V1, f2)} at ${fmtT(PY_FIRST)}`);
+setText("pileTitle", `Pythia has finished ${rngPct(PILE_FRAC)} of its Pile loss drop by ${fmtT(PY_FIRST)}`);
+
+const tipElbow = document.getElementById("tipElbow");
+function drawElbow(){
+  const node = document.getElementById("figElbow");
+  const W = node.clientWidth, narrow = W < 560;
+  const ml = ML, mr = narrow ? 52 : 96, top = 22, H = narrow ? 250 : 290, bot = H - XAX;
+  const x = d3.scaleLog().domain([0.05, 350]).range([ml, W - mr]);
+  const y = d3.scaleLinear().domain([1.6, 10.2]).range([bot, top]);
+
+  d3.select(node).selectAll("svg").remove();
+  const svg = d3.select(node).append("svg").attr("width", W).attr("height", H);
+  frame(svg, {x, y, W, ml, mr, top, bot, yt: [2, 6, 10],
+    xt: narrow ? [0.1, 1, 10, 100] : [0.1, 0.3, 1, 3, 10, 30, 100, 300]});
+  vRef(svg, x(PY_FIRST), top - 6, bot);
+  svg.append("text").attr("class","reflab").attr("x", x(PY_FIRST) + 7).attr("y", top + 4)
+    .text(`first key ${fmtT(PY_FIRST)}`);
+
+  const line = d3.line().x(d => x(d[0])).y(d => y(d[1]));
+  PY.forEach(m => {
+    svg.append("path").datum(PILE_LOSS[m]).attr("d", line).style("fill","none").style("stroke", cv(m))
+      .attr("stroke-width", 2.4).attr("stroke-linejoin","round").attr("stroke-linecap","round");
+  });
+  endLabels(svg, PY.map(m => ({y: y(last(PILE_LOSS[m])[1]), text: narrow ? m.replace("Pythia-", "") : m, col: cv(m)})), W - mr + 8, top, bot - 2);
+
+  const ts = [...new Set(PY.flatMap(m => PILE_LOSS[m].map(d => d[0])))].sort((a,b) => a - b);
+  const xh = svg.append("line").attr("y1", top).attr("y2", bot).style("stroke","var(--faint)").attr("stroke-dasharray","2 3").style("display","none");
+  const hl = svg.append("g");
+  svg.append("rect").attr("x", ml).attr("y", top).attr("width", W - ml - mr).attr("height", bot - top).style("fill","transparent")
+    .on("pointermove pointerdown", ev => {
+      const [mx] = d3.pointer(ev, ev.currentTarget);
+      const t0 = x.invert(mx);
+      const t = ts.reduce((a, b) => Math.abs(Math.log(b / t0)) < Math.abs(Math.log(a / t0)) ? b : a);
+      xh.attr("x1", x(t)).attr("x2", x(t)).style("display", null);
+      const pts = [];
+      const tbody = el("tbody");
+      PY.forEach(m => {
+        const d = PILE_LOSS[m].reduce((a, b) => Math.abs(Math.log10(b[0] / t)) < Math.abs(Math.log10(a[0] / t)) ? b : a);
+        if (d) pts.push({m, d});
+        tbody.appendChild(el("tr", null,
+          el("td", null, el("span", {className:"sw", style:{background: cv(m)}}), m),
+          d ? el("td", null, f2(d[1])) : el("td", {className:"dim"}, "–")
+        ));
+      });
+      hl.selectAll("circle").data(pts).join("circle").attr("cx", o => x(o.d[0])).attr("cy", o => y(o.d[1])).attr("r", 4.5)
+        .style("fill","var(--bg)").style("stroke", o => cv(o.m)).attr("stroke-width", 1.8);
+      setChildren(tipElbow,
+        el("div", {className:"tip-hd"}, `${fmtT(t)} tokens`),
+        el("table", null,
+          el("thead", null, el("tr", null, el("th"), el("th", null, "Pile loss"))),
+          tbody)
+      );
+      tipElbow.hidden = false;
+      placeTip(tipElbow, node, ev);
+    })
+    .on("pointerleave", () => { xh.style("display","none"); hl.selectAll("*").remove(); tipElbow.hidden = true; });
+}
+
+const tipTiming = document.getElementById("tipTiming");
+const TIMING_PANELS = [
+  {id:"L", letter:"b", title: () => `LAMBADA reaches ${rngPct(LAMB_V)} by ${fmtT(LAMB_T)}`,
+   sub:"zero-shot accuracy at each evaluated checkpoint", head:"LAMBADA",
+   series: m => LAMBADA[m], points:true, yd:[0, 0.58], yt:[0, 0.2, 0.4], yfmt: v => pctN(v) + "%", fmt: v => d3.format(".1f")(v * 100) + "%"},
+  {id:"K", letter:"c", title: () => `CKA to Llama rises from ${rng(CKA_V0, f2)} to ${rng(CKA_V1, f2)} by ${fmtT(PY_FIRST)}`,
+   sub:`no rotation fitted; from ${fmtT(CKA_T0)} tokens`, head:"CKA→Llama",
+   series: m => CKA_EARLY(m), points:false, yd:[0.25, 0.8], yt:[0.4, 0.6], yfmt: v => v.toFixed(1), fmt: f2}
+];
+(function initTiming(){
+  const grid = document.getElementById("gridTiming");
+  TIMING_PANELS.forEach(p => {
+    grid.appendChild(el("div", {className:"panel", id:"tpanel" + p.id},
+      el("div", {className:"fig-tt"}, el("p", {className:"ft"}, el("span", {className:"fl"}, p.letter), p.title()), el("p", {className:"fs"}, p.sub)),
+      el("div", {className:"chart-box"})));
+  });
+})();
+function drawTiming(){
+  const grid = document.getElementById("gridTiming");
+  TIMING_PANELS.forEach(p => {
+    const cont = document.querySelector(`#tpanel${p.id} .chart-box`);
+    const W = cont.clientWidth;
+    const ml = ML, mr = 46, top = 12, H = 200, bot = H - XAX;
+    const x = d3.scaleLog().domain([0.1, 350]).range([ml, W - mr]);
+    const y = d3.scaleLinear().domain(p.yd).range([bot, top]);
+    d3.select(cont).selectAll("svg").remove();
+    const svg = d3.select(cont).append("svg").attr("width", W).attr("height", H);
+    frame(svg, {x, y, W, ml, mr, top, bot, yt: p.yt, yfmt: p.yfmt, xt: [1, 10, 100]});
+    vRef(svg, x(PY_FIRST), top - 4, bot);
+    PY.forEach(m => {
+      const pts = p.series(m).filter(d => d[0] >= 0.1);
+      if (!p.points){
+        svg.append("path").datum(pts).attr("d", d3.line().x(d => x(d[0])).y(d => y(d[1])))
+          .style("fill","none").style("stroke", cv(m)).attr("stroke-width", 2.2).attr("stroke-linejoin","round").attr("stroke-linecap","round");
+      }
+      svg.append("g").selectAll("circle").data(pts).join("circle")
+        .attr("cx", d => x(d[0])).attr("cy", d => y(d[1])).attr("r", p.points ? 3.6 : 2.2)
+        .style("fill", cv(m)).style("stroke", p.points ? "var(--bg)" : "none").attr("stroke-width", 1);
+    });
+    endLabels(svg, PY.map(m => ({y: y(last(p.series(m))[1]), text: m.replace("Pythia-", ""), col: cv(m)})), W - mr + 8, top, bot - 2);
+    const ts = [...new Set(PY.flatMap(m => p.series(m).map(d => d[0])))].filter(t => t >= 0.1).sort((a, b) => a - b);
+    const xh = svg.append("line").attr("y1", top).attr("y2", bot).style("stroke","var(--faint)").attr("stroke-dasharray","2 3").style("display","none");
+    const hl = svg.append("g");
+    svg.append("rect").attr("x", ml).attr("y", top).attr("width", W - ml - mr).attr("height", bot - top).style("fill","transparent")
+      .on("pointermove pointerdown", ev => {
+        const [mx] = d3.pointer(ev, ev.currentTarget);
+        const t0 = x.invert(mx);
+        const t = ts.reduce((a, b) => Math.abs(Math.log(b / t0)) < Math.abs(Math.log(a / t0)) ? b : a);
+        xh.attr("x1", x(t)).attr("x2", x(t)).style("display", null);
+        const pts = [], tbody = el("tbody");
+        PY.forEach(m => {
+          const d = ptAt(p.series(m), t);
+          if (d) pts.push({m, d});
+          tbody.appendChild(el("tr", null,
+            el("td", null, el("span", {className:"sw", style:{background: cv(m)}}), m),
+            d ? el("td", null, p.fmt(d[1])) : el("td", {className:"dim"}, "–")));
+        });
+        hl.selectAll("circle").data(pts).join("circle").attr("cx", o => x(o.d[0])).attr("cy", o => y(o.d[1])).attr("r", 5)
+          .style("fill","none").style("stroke", o => cv(o.m)).attr("stroke-width", 1.8);
+        setChildren(tipTiming,
+          el("div", {className:"tip-hd"}, `${fmtT(t)} tokens`),
+          el("table", null, el("thead", null, el("tr", null, el("th"), el("th", null, p.head))), tbody));
+        tipTiming.hidden = false;
+        placeTip(tipTiming, grid, ev);
+      })
+      .on("pointerleave", () => { xh.style("display","none"); hl.selectAll("*").remove(); tipTiming.hidden = true; });
+  });
+}
+
+// ================= All 18 mapping variants table =================
+function drawMapsTable(){
+  const wrap = document.getElementById("mapsTable");
+  if (!wrap || !D.maps || !D.maps.vlabel) return;
+  const pairs = PAIRS;
+  const headRow = el("tr", null,
+    el("th", null, "Mapping variant"),
+    ...pairs.map(p => el("th", {className:"num"}, p.label))
+  );
+  const tbody = el("tbody");
+  tbody.appendChild(el("tr", {className:"base-row"},
+    el("td", null, "Base rotation (orthogonal + global scale)"),
+    ...pairs.map(p => el("td", {className:"num"}, f2(p.base.r)))
+  ));
+  Object.entries(D.maps.vlabel).forEach(([k, name]) => {
+    tbody.appendChild(el("tr", null,
+      el("td", null, name),
+      ...pairs.map(p => {
+        const v = p.allv && p.allv[k];
+        if (!v) return el("td", {className:"num muted"}, "–");
+        const dStr = `${v.d >= 0 ? "+" : ""}${f2(v.d)}${v.sig ? "*" : ""}`;
+        const cls = v.sig ? (v.d > 0 ? "pos" : "neg") : "muted";
+        return el("td", {className:"num"}, `${f2(v.r)} `, el("span", {className:cls}, `(${dStr})`));
+      })
+    ));
+  });
+  tbody.appendChild(el("tr", {className:"best-row"},
+    el("td", null, "Best of 18"),
+    ...pairs.map(p => el("td", {className:"num"}, `${f2(p.bestV)} (${sgn(p.bestV - p.base.r)})`, el("span", {className:"bn"}, p.bestName)))
+  ));
+  setChildren(wrap, el("table", {className:"data-tbl"}, el("thead", null, headRow), tbody));
+}
+drawMapsTable();
+
+function drawAll(){
+  drawHeroStats();
+  drawHero();
+  drawPair(GEOMETRY_CFG);
+  drawHeat();
+  drawPair(EMERGENCE_CFG);
+  drawAsym();
+  drawElbow();
+  drawTiming();
+}
+drawAll();
+if (!REDUCED){
+  let played = false;
+  new IntersectionObserver((es, obs) => {
+    if (!played && es[0].isIntersecting){ played = true; playHeroAnim(); obs.disconnect(); }
+  }, {threshold: 0.45}).observe(document.getElementById("hero"));
+}
+
+let rz, lastW = 0;
+new ResizeObserver(es => {
+  const w = Math.round(es[0].contentRect.width);
+  if (w === lastW) return;
+  lastW = w;
+  clearTimeout(rz);
+  rz = setTimeout(drawAll, 80);
+}).observe(document.querySelector(".page"));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawHeat);
+new MutationObserver(drawHeat).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+</script>
